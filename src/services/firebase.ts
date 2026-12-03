@@ -288,6 +288,19 @@ export interface SeedableQuestionBank {
   curriculumAnswers: CurriculumUnitItem[];
 }
 
+function countCurriculumQuestions(units?: CurriculumUnitItem[]): number {
+  if (!Array.isArray(units)) return 0;
+  return units.reduce(
+    (sum, unit) =>
+      sum +
+      (unit.sections || []).reduce(
+        (secSum, sec) => secSum + (sec.questions?.length || 0),
+        0
+      ),
+    0
+  );
+}
+
 export async function seedCurriculumSubjectsToFirestore(
   banks: SeedableQuestionBank[],
   options: { force?: boolean } = {}
@@ -302,8 +315,14 @@ export async function seedCurriculumSubjectsToFirestore(
       if (!options.force) {
         const existing = await getDoc(doc(db, 'curriculum_subjects', bank.id));
         if (existing.exists()) {
-          skipped.push(bank.id);
-          continue;
+          const existingCount = countCurriculumQuestions(
+            existing.data()?.curriculumAnswers as CurriculumUnitItem[] | undefined
+          );
+          const incomingCount = countCurriculumQuestions(bank.curriculumAnswers);
+          if (existingCount >= incomingCount) {
+            skipped.push(bank.id);
+            continue;
+          }
         }
       }
 
@@ -377,7 +396,15 @@ export async function seedBiekEnglishClass11StructureToFirestore(
     let shouldWriteCurriculum = Boolean(options.force);
     if (!shouldWriteCurriculum) {
       const existingCurr = await getDoc(doc(db, 'curriculum_subjects', bank.id));
-      shouldWriteCurriculum = !existingCurr.exists();
+      if (!existingCurr.exists()) {
+        shouldWriteCurriculum = true;
+      } else {
+        const existingCount = countCurriculumQuestions(
+          existingCurr.data()?.curriculumAnswers as CurriculumUnitItem[] | undefined
+        );
+        const incomingCount = countCurriculumQuestions(bank.curriculumAnswers);
+        shouldWriteCurriculum = incomingCount > existingCount;
+      }
     }
 
     if (shouldWriteCurriculum) {

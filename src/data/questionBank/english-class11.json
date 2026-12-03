@@ -30,6 +30,18 @@
               "question": "Which social evil did Quaid-e-Azam say was inherited and had to be crushed immediately alongside nepotism?",
               "options": ["(a) Illiteracy", "(b) Black-marketing", "(c) Provincial isolation", "(d) Tax evasion"],
               "answer": "(b) Black-marketing"
+            },
+            {
+              "question_number": "5",
+              "question": "The Quaid-e-Azam was speaking to the Constituent Assembly at __________ level.",
+              "options": ["(a) national level", "(b) regional level", "(c) global level", "(d) provincial level"],
+              "answer": "(a) national level"
+            },
+            {
+              "question_number": "6",
+              "question": "The main function of the Constituent Assembly was to __________.",
+              "options": ["(a) make country as example", "(b) honour assembly members", "(c) make constitution", "(d) practice constitution"],
+              "answer": "(c) make constitution"
             }
           ]
         },
@@ -51,6 +63,11 @@
               "question_number": "3",
               "question": "Why does Quaid-e-Azam describe black-marketing as a crime worse than ordinary offenses?",
               "answer": "Because black-marketers artificially hoard essential commodities, inflate prices, and exploit millions of ordinary citizens while sabotaging national economic stability."
+            },
+            {
+              "question_number": "4",
+              "question": "How can we make Pakistan prosperous in the light of the Quaid's vision?",
+              "answer": "By concentrating wholeheartedly on the well-being of the common people, eradicating bribery, corruption, black-marketing, and nepotism, upholding law and order, and uniting as equal citizens above religious or provincial prejudice."
             }
           ]
         }
@@ -225,6 +242,115 @@
       ]
     },
     {
+      "unit": "Prose 5: The Necklace (Guy de Maupassant)",
+      "pages": ["Unit 11"],
+      "sections": [
+        {
+          "type": "Multiple Choice Questions (MCQs)",
+          "questions": [
+            {
+              "question_number": "1",
+              "question": "__________ was working in education.",
+              "options": ["(a) Mathilde", "(b) Loisel", "(c) Mansion", "(d) Forestier"],
+              "answer": "(b) Loisel"
+            },
+            {
+              "question_number": "2",
+              "question": "Mathilde belonged to a/an __________ family.",
+              "options": ["(a) rich", "(b) poor", "(c) middle class", "(d) elite"],
+              "answer": "(c) middle class"
+            },
+            {
+              "question_number": "3",
+              "question": "Loisel gave Mathilde four hundred francs to __________.",
+              "options": ["(a) buy outfits", "(b) go to theatre", "(c) buy jewellery", "(d) help her friend"],
+              "answer": "(a) buy outfits"
+            },
+            {
+              "question_number": "4",
+              "question": "Mathilde seemed happiest when she __________.",
+              "options": ["(a) received the invitation", "(b) danced in the party", "(c) bought a new dress", "(d) borrowed the necklace"],
+              "answer": "(b) danced in the party"
+            },
+            {
+              "question_number": "5",
+              "question": "The main theme of 'The Necklace' is:",
+              "options": [
+                "(a) We suffer for our vanities",
+                "(b) It is unwise to borrow things",
+                "(c) Parties can lead to trouble",
+                "(d) Friends should be honest with each other"
+              ],
+              "answer": "(a) We suffer for our vanities"
+            }
+          ]
+        },
+        {
+          "type": "Short Answer Questions (Prose)",
+          "subsection": "Sub-Section I (Prose)",
+          "questions": [
+            {
+              "question_number": "1",
+              "question": "How did Mr. Loisel contribute to the cost of the new necklace?",
+              "answer": "Mr. Loisel contributed his 18,000-franc inheritance left by his father and borrowed the remaining 18,000 francs from usurers and private lenders at high interest, signing ruinous notes and working extra jobs for ten years to pay off the debt."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "Prose 6: Once More to the Lake (E.B. White)",
+      "pages": ["Unit 12"],
+      "sections": [
+        {
+          "type": "Multiple Choice Questions (MCQs)",
+          "questions": [
+            {
+              "question_number": "1",
+              "question": "The writer in the essay 'Once More to the Lake' is accompanied by his __________.",
+              "options": ["(a) brother", "(b) son", "(c) wife", "(d) pet"],
+              "answer": "(b) son"
+            },
+            {
+              "question_number": "2",
+              "question": "In the beginning of 'Once More to the Lake', the writer characterizes himself as __________.",
+              "options": ["(a) lake-water man", "(b) pond-water man", "(c) salt-water man", "(d) ordinary man"],
+              "answer": "(c) salt-water man"
+            },
+            {
+              "question_number": "3",
+              "question": "The __________ were/was tapping on the roof of the camp of writer.",
+              "options": ["(a) mosquitoes", "(b) swamp", "(c) squirrel", "(d) mouse"],
+              "answer": "(c) squirrel"
+            },
+            {
+              "question_number": "4",
+              "question": "The writer felt in the end of the essay __________.",
+              "options": ["(a) the fear of storm", "(b) the danger of life", "(c) happy", "(d) the loneliness"],
+              "answer": "(b) the danger of life"
+            },
+            {
+              "question_number": "5",
+              "question": "The writer revisited the lake with his son in __________ season.",
+              "options": ["(a) summer", "(b) winter", "(c) autumn", "(d) spring"],
+              "answer": "(a) summer"
+            }
+          ]
+        },
+        {
+          "type": "Short Answer Questions (Prose)",
+          "subsection": "Sub-Section I (Prose)",
+          "questions": [
+            {
+              "question_number": "1",
+              "question": "How has the lake changed since he was a boy?",
+              "answer": "Outwardly the lake and woods looked remarkably unchanged, yet the dusty dirt road had become a two-track tarred road, quiet one-cylinder inboard boat engines were replaced by noisy outboard motors, waitresses seemed even younger, and modern conveniences had crept into camp life."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "unit": "Poetry 1: The Character of a Happy Life, Don't Quit & Ozymandias",
       "pages": ["Poem 1", "Poem 2", "Poem 3"],
       "sections": [
@@ -275,6 +401,21 @@
               "question_number": "3",
               "question": "What central lesson about human pride and political power emerges from Shelley's 'Ozymandias'?",
               "answer": "Shelley shows that political tyranny and boastful empires crumble under time, while only artistic insight and the eternal landscape endure."
+            },
+            {
+              "question_number": "4",
+              "question": "What does \"rest if you must but don't you quit\" mean?",
+              "answer": "It means that when fatigue, sorrow, or overwhelming burdens weigh us down, it is wise to pause briefly to regain our strength, but we must never abandon our struggle or give up hope."
+            },
+            {
+              "question_number": "5",
+              "question": "Explain briefly how Sir Wotton's happy man is \"having nothing yet hath all\".",
+              "answer": "Although he lacks worldly possessions, estates, and political power, he possesses self-mastery, a clean conscience, contentment, and inner peace, which make him truly fulfilled and spiritually rich."
+            },
+            {
+              "question_number": "6",
+              "question": "What is the central idea of the poem \"Don't Quit\"?",
+              "answer": "The central idea is that life is full of uphill struggles, setbacks, and financial pressures, yet perseverance pays off because failure often turns into success when one refuses to surrender."
             }
           ]
         }
@@ -533,6 +674,169 @@
       ]
     },
     {
+      "unit": "Grammar 3: Pronouns, Transitive Verbs, Punctuation & Irregular Verbs",
+      "pages": ["Grammar C"],
+      "sections": [
+        {
+          "type": "Short Answer Questions (Grammar)",
+          "subsection": "Sub-Section III (Grammar)",
+          "questions": [
+            {
+              "question_number": "1",
+              "question": "Fill in the blank with the correct pronoun: \"Each of the cars has _______ sponsor's name painted on it.\"",
+              "answer": "its ('Each' is singular, so it takes the singular possessive pronoun/determiner 'its'.)"
+            },
+            {
+              "question_number": "2",
+              "question": "Identify whether the verb in the sentence \"We played basketball\" is transitive or intransitive, and state the direct object.",
+              "answer": "Transitive verb ('played'); the direct object is 'basketball'."
+            },
+            {
+              "question_number": "3",
+              "question": "Use a colon to introduce a list of items.",
+              "answer": "Please pack the following essentials for the trip: a notebook, two pens, a water bottle, and your identity card."
+            },
+            {
+              "question_number": "4",
+              "question": "Give the past tense and past participle forms of the irregular verb 'write'.",
+              "answer": "Past tense: wrote; Past participle: written."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "Grammar 4: Tenses, Nouns, Articles, Prepositions & Conjunctions",
+      "pages": ["Grammar D"],
+      "sections": [
+        {
+          "type": "Multiple Choice Questions (MCQs)",
+          "questions": [
+            {
+              "question_number": "1",
+              "question": "Which of the following is correct?",
+              "options": ["(a) He is run", "(b) He is runnings", "(c) He is ran", "(d) He is running"],
+              "answer": "(d) He is running"
+            },
+            {
+              "question_number": "2",
+              "question": "Which of them is not a common noun?",
+              "options": ["(a) School", "(b) City", "(c) District", "(d) Supreme Court"],
+              "answer": "(d) Supreme Court"
+            },
+            {
+              "question_number": "3",
+              "question": "She ____ English since 2020.",
+              "options": ["(a) learns", "(b) Learned", "(c) has been learning", "(d) is learning"],
+              "answer": "(c) has been learning"
+            },
+            {
+              "question_number": "4",
+              "question": "They ____ dinner before we arrived.",
+              "options": ["(a) have eaten", "(b) was eating", "(c) eat", "(d) had eaten"],
+              "answer": "(d) had eaten"
+            },
+            {
+              "question_number": "5",
+              "question": "I ____ you tomorrow.",
+              "options": ["(a) Will see", "(b) Will be see", "(c) Will be seen", "(d) Will have see"],
+              "answer": "(a) Will see"
+            },
+            {
+              "question_number": "6",
+              "question": "The train leaves at 6 PM daily.",
+              "options": ["(a) Present Continuous", "(b) Present Perfect", "(c) Present Simple", "(d) Future Continuous"],
+              "answer": "(c) Present Simple"
+            },
+            {
+              "question_number": "7",
+              "question": "She is ____ best student in the class.",
+              "options": ["(a) A", "(b) An", "(c) The", "(d) No Article"],
+              "answer": "(c) The"
+            },
+            {
+              "question_number": "8",
+              "question": "He spoke to me in a very ____ voice.",
+              "options": ["(a) Softly", "(b) Soft", "(c) Soften", "(d) Softness"],
+              "answer": "(b) Soft"
+            },
+            {
+              "question_number": "9",
+              "question": "The book is ____ the table.",
+              "options": ["(a) In", "(b) On", "(c) Above", "(d) Behind"],
+              "answer": "(b) On"
+            },
+            {
+              "question_number": "10",
+              "question": "She has been working here ____ 2022.",
+              "options": ["(a) Since", "(b) For", "(c) From", "(d) By"],
+              "answer": "(a) Since"
+            },
+            {
+              "question_number": "11",
+              "question": "Right now, they ____ dinner.",
+              "options": ["(a) Are eating", "(b) Have eaten", "(c) Eat", "(d) Ate"],
+              "answer": "(a) Are eating"
+            },
+            {
+              "question_number": "12",
+              "question": "We will meet ____ Monday.",
+              "options": ["(a) At", "(b) In", "(c) Over", "(d) On"],
+              "answer": "(d) On"
+            },
+            {
+              "question_number": "13",
+              "question": "When I called him, he ____ sleeping.",
+              "options": ["(a) Is", "(b) Was", "(c) Has been", "(d) Had been"],
+              "answer": "(b) Was"
+            },
+            {
+              "question_number": "14",
+              "question": "They ____ here since morning.",
+              "options": ["(a) Have been", "(b) were", "(c) Had been", "(d) Are"],
+              "answer": "(a) Have been"
+            },
+            {
+              "question_number": "15",
+              "question": "He bought ____ umbrella yesterday.",
+              "options": ["(a) A", "(b) An", "(c) The", "(d) No Article"],
+              "answer": "(b) An"
+            },
+            {
+              "question_number": "16",
+              "question": "He is ____ honest man.",
+              "options": ["(a) A", "(b) An", "(c) The", "(d) No Article"],
+              "answer": "(b) An"
+            },
+            {
+              "question_number": "17",
+              "question": "Donald Trump is ____ mad man.",
+              "options": ["(a) An", "(b) A", "(c) The", "(d) No Article"],
+              "answer": "(b) A"
+            },
+            {
+              "question_number": "18",
+              "question": "I will return ____ an hour.",
+              "options": ["(a) In", "(b) On", "(c) Over", "(d) At"],
+              "answer": "(a) In"
+            },
+            {
+              "question_number": "19",
+              "question": "He worked hard ____ he failed the exam.",
+              "options": ["(a) So", "(b) And", "(c) Or", "(d) But"],
+              "answer": "(d) But"
+            },
+            {
+              "question_number": "20",
+              "question": "She is ____ MBA student.",
+              "options": ["(a) A", "(b) An", "(c) The Article", "(d) NO Article"],
+              "answer": "(b) An"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "unit": "Composition: Essays, Formal Writing & Precis Passages (Section C)",
       "pages": ["Composition"],
       "sections": [
@@ -592,6 +896,24 @@
               "marks": 10,
               "question": "Draft an official report on your college's Annual Science & Literary Exhibition for submission to the Magazine Committee, detailing exhibits, student participation, and guest remarks.",
               "answer": "Include title, To/From/Date header, concise event overview, highlights of stalls and debates, guest appreciation, and concluding recommendation."
+            },
+            {
+              "question_number": "10",
+              "marks": 12,
+              "question": "Read the following passage carefully and answer the questions that follow.\n\"Mustafa Kamal set about reforming the people of Turkey. He began with an apparently simple matter of clothes. The traditional garments of the Turks had to give place to more modern coats and hats and if people objected they were forced to obey. The laws of the land also seemed to be clumsy and unjust. He abolished them and put in their place the German commercial, the Italian penal and the Swiss civil code of laws. He would borrow from any and every nation, but only ideas. These had to be worked by the Turks themselves. Kamal, with the help of his sister, organized women's societies, and there were two women judges in Ankara and four women members in the municipal council of Istanbul.\"\ni) What was the first reform of Kamal?\nii) Why did he abolish the laws of his country?\niii) From which country did he borrow the laws?\niv) Give the meaning of the following words:\na) clumsy  b) abolished  c) apparently  d) traditional",
+              "answer": "i) His first reform concerned dress: traditional Turkish garments had to give way to modern coats and hats. ii) He abolished the existing laws because they appeared clumsy and unjust. iii) He borrowed legal codes from Germany (commercial code), Italy (penal code), and Switzerland (civil code). iv) Meanings: (a) clumsy — awkward, inefficient, or poorly structured; (b) abolished — formally ended or repealed; (c) apparently — seemingly or outwardly obvious; (d) traditional — long-established or customary."
+            },
+            {
+              "question_number": "11",
+              "marks": 10,
+              "question": "Read the passage carefully and answer the following questions:\n\"Modern technology has changed the way people learn, work, and communicate. In the past, students had to rely only on books and teachers in classrooms. Today, with the help of the internet, students can access information instantly from anywhere in the world. Online learning platforms, videos, and digital libraries have made education more flexible and accessible. However, technology also has some disadvantages. Many students spend too much time on social media instead of studying. This can reduce their focus and affect their academic performance. In addition, not all students have equal access to devices or internet, which creates a digital gap between learners. Despite these challenges, technology remains a powerful tool in education. If used wisely, it can improve learning outcomes and help students develop important skills for the future.\"\n1. How has modern technology changed learning?\n2. What did students rely on in the past?\n3. Mention one disadvantage of technology for students.\n4. What problem is created by unequal access to technology?\n5. How can technology be useful if used wisely?",
+              "answer": "1. It has enabled instant access to information worldwide through online learning platforms, videos, and digital libraries, making education more flexible and accessible. 2. In the past, students relied only on printed books and classroom teachers. 3. Many students spend excessive time on social media instead of studying, reducing focus and harming academic performance. 4. Unequal access to devices and internet creates a digital gap between learners. 5. Used wisely, it improves learning outcomes and builds essential future-ready skills."
+            },
+            {
+              "question_number": "12",
+              "marks": 10,
+              "question": "Write a short paragraph up to 120 words on the following topic. (Any One)\n• Is Artificial Intelligence a Threat or Opportunity for Humans?\nOR\n• Why Every Drop of Water Matters?",
+              "answer": "Compose a concise, cohesive paragraph (~100–120 words) with a clear topic sentence, balanced reasoning or vivid real-world evidence, smooth transitions, and a strong concluding takeaway."
             }
           ]
         }

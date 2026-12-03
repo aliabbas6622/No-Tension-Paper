@@ -99,6 +99,9 @@ export function formatQuestionNumber(
   if (style === 'section-c-from-3') {
     return `${idx + 3}.`;
   }
+  if (style === 'from-2') {
+    return `${idx + 2}.`;
+  }
   if (style === 'decimal') {
     return `${idx + 1}.`;
   }

@@ -10,6 +10,7 @@ import {
   Bookmark,
   Share2,
   FileDown,
+  FileStack,
   Printer,
   FileText,
   RotateCcw,
@@ -18,6 +19,11 @@ import {
   Cloud,
   HardDrive,
   Mail,
+  Undo2,
+  Redo2,
+  Files,
+  Trash2,
+  Code2,
 } from 'lucide-react';
 
 interface HeaderNavProps {
@@ -29,9 +35,12 @@ interface HeaderNavProps {
   activeSectionId: string;
   onSelectSection: (id: string) => void;
   onAddSection: (options?: AddSectionOptions) => void;
+  onDeleteSection?: (sectionId: string) => void;
   onOpenAddSectionModal?: () => void;
+  onOpenCopySectionModal?: () => void;
   onOpenDashboard: () => void;
   onOpenTemplates: () => void;
+  onOpenPastPapers?: () => void;
   onOpenSettings: () => void;
   onOpenExportModal: () => void;
   onOpenGoogleDocs: () => void;
@@ -45,6 +54,11 @@ interface HeaderNavProps {
   isSavingDatabase?: boolean;
   pendingScheduledCount?: number;
   onOpenShareModal?: () => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
+  onOpenUniversalBulkJson?: () => void;
 }
 
 export const HeaderNav: React.FC<HeaderNavProps> = ({
@@ -56,9 +70,12 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   activeSectionId,
   onSelectSection,
   onAddSection,
+  onDeleteSection,
   onOpenAddSectionModal,
+  onOpenCopySectionModal,
   onOpenDashboard,
   onOpenTemplates,
+  onOpenPastPapers,
   onOpenSettings,
   onOpenExportModal,
   onOpenGoogleDocs,
@@ -72,6 +89,11 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   isSavingDatabase,
   pendingScheduledCount = 0,
   onOpenShareModal,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
+  onOpenUniversalBulkJson,
 }) => {
   const [isSectionDropdownOpen, setIsSectionDropdownOpen] = useState(false);
   const [isExportDropdownOpen, setIsExportDropdownOpen] = useState(false);
@@ -177,23 +199,49 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
               </div>
 
               {paper.sections.map((sec) => (
-                <button
+                <div
                   key={sec.id}
-                  onClick={() => {
-                    onSelectSection(sec.id);
-                    setIsSectionDropdownOpen(false);
-                  }}
-                  className={`w-full text-left px-3 py-2 flex items-center justify-between hover:bg-neutral-100 dark:hover:bg-neutral-900 cursor-pointer ${
+                  className={`w-full flex items-center justify-between hover:bg-neutral-100 dark:hover:bg-neutral-900 ${
                     activeSectionId === sec.id
                       ? 'text-neutral-900 font-bold bg-neutral-100 dark:text-white dark:bg-neutral-900'
                       : 'text-neutral-700 dark:text-neutral-300'
                   }`}
                 >
-                  <span className="truncate">{sec.name}</span>
-                  <span className="text-[10px] text-neutral-500 dark:text-neutral-400 shrink-0 ml-2">
-                    {sec.questions.length} Qs • {sec.marksBadge}
-                  </span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectSection(sec.id);
+                      setIsSectionDropdownOpen(false);
+                    }}
+                    className="flex-1 text-left px-3 py-2 flex items-center justify-between min-w-0 cursor-pointer"
+                  >
+                    <span className="truncate">{sec.name}</span>
+                    <span className="text-[10px] text-neutral-500 dark:text-neutral-400 shrink-0 ml-2">
+                      {sec.questions.length} Qs • {sec.marksBadge}
+                    </span>
+                  </button>
+                  {onDeleteSection && paper.sections.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (
+                          window.confirm(
+                            `Delete whole ${sec.name} (${sec.questions.length} Qs)?`
+                          )
+                        ) {
+                          onDeleteSection(sec.id);
+                          setIsSectionDropdownOpen(false);
+                        }
+                      }}
+                      className="px-2 py-2 text-neutral-400 hover:text-neutral-900 dark:hover:text-white cursor-pointer shrink-0"
+                      title={`Delete whole ${sec.name}`}
+                      aria-label={`Delete whole ${sec.name}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               ))}
 
               <div className="my-1 border-t border-neutral-200 dark:border-neutral-800/80" />
@@ -212,6 +260,18 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                 <Plus className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400" />
                 <span>Add New Section...</span>
               </button>
+              {onOpenCopySectionModal && (
+                <button
+                  onClick={() => {
+                    setIsSectionDropdownOpen(false);
+                    onOpenCopySectionModal();
+                  }}
+                  className="w-full text-left px-3 py-1.5 text-[11px] text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-neutral-900 flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Files className="w-3 h-3 text-neutral-500 dark:text-neutral-400" />
+                  <span className="truncate">Copy Content Between Sections...</span>
+                </button>
+              )}
               <button
                 onClick={() => {
                   setIsSectionDropdownOpen(false);
@@ -226,6 +286,30 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                 <Plus className="w-3 h-3 text-neutral-500 dark:text-neutral-400" />
                 <span className="truncate">Add English Sec B (Prose · Poem · Grammar)</span>
               </button>
+              {onOpenPastPapers && (
+                <button
+                  onClick={() => {
+                    setIsSectionDropdownOpen(false);
+                    onOpenPastPapers();
+                  }}
+                  className="w-full text-left px-3 py-1.5 text-[11px] text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-neutral-900 flex items-center gap-1.5 cursor-pointer"
+                >
+                  <FileStack className="w-3 h-3 text-neutral-500 dark:text-neutral-400" />
+                  <span className="truncate">Take Format of Past Paper...</span>
+                </button>
+              )}
+              {onOpenUniversalBulkJson && (
+                <button
+                  onClick={() => {
+                    setIsSectionDropdownOpen(false);
+                    onOpenUniversalBulkJson();
+                  }}
+                  className="w-full text-left px-3 py-1.5 text-[11px] text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-neutral-900 flex items-center gap-1.5 cursor-pointer font-medium"
+                >
+                  <Code2 className="w-3 h-3 text-neutral-500 dark:text-neutral-400" />
+                  <span className="truncate">Bulk Import All Sections (JSON)...</span>
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -233,6 +317,51 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
 
       {/* Right: Only Icons with Hover Text (Less Density) */}
       <div className="flex items-center gap-1">
+        {/* Undo / Redo Buttons */}
+        {onUndo && (
+          <button
+            type="button"
+            onClick={onUndo}
+            disabled={!canUndo}
+            className={`p-2 rounded-lg transition relative group ${
+              canUndo
+                ? 'text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-neutral-900 cursor-pointer'
+                : 'text-neutral-300 dark:text-neutral-700 cursor-not-allowed'
+            }`}
+            title="Undo (Ctrl+Z)"
+            aria-label="Undo (Ctrl+Z)"
+          >
+            <Undo2 className="w-4 h-4" />
+            <span className="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 px-2 py-0.5 bg-neutral-900 border border-neutral-700 text-[10px] text-white rounded opacity-0 group-hover:opacity-100 pointer-events-none transition whitespace-nowrap z-50">
+              Undo (Ctrl+Z)
+            </span>
+          </button>
+        )}
+
+        {onRedo && (
+          <button
+            type="button"
+            onClick={onRedo}
+            disabled={!canRedo}
+            className={`p-2 rounded-lg transition relative group ${
+              canRedo
+                ? 'text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-neutral-900 cursor-pointer'
+                : 'text-neutral-300 dark:text-neutral-700 cursor-not-allowed'
+            }`}
+            title="Redo (Ctrl+Y / Ctrl+Shift+Z)"
+            aria-label="Redo (Ctrl+Y / Ctrl+Shift+Z)"
+          >
+            <Redo2 className="w-4 h-4" />
+            <span className="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 px-2 py-0.5 bg-neutral-900 border border-neutral-700 text-[10px] text-white rounded opacity-0 group-hover:opacity-100 pointer-events-none transition whitespace-nowrap z-50">
+              Redo (Ctrl+Y)
+            </span>
+          </button>
+        )}
+
+        {(onUndo || onRedo) && (
+          <div className="h-4 w-px bg-neutral-200 dark:bg-neutral-800 mx-0.5" />
+        )}
+
         {/* Save to Firebase Database Icon */}
         <button
           onClick={handleSave}
@@ -262,6 +391,20 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
             Subject Templates
           </span>
         </button>
+
+        {/* Universal Bulk JSON Importer Icon Button */}
+        {onOpenUniversalBulkJson && (
+          <button
+            onClick={onOpenUniversalBulkJson}
+            className="p-2 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white rounded-lg dark:hover:bg-neutral-900 transition relative group cursor-pointer"
+            title="Bulk JSON Importer (Import all sections & questions for all subjects)"
+          >
+            <Code2 className="w-4 h-4" />
+            <span className="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 px-2 py-0.5 bg-neutral-900 border border-neutral-700 text-[10px] text-white rounded opacity-0 group-hover:opacity-100 pointer-events-none transition whitespace-nowrap z-50">
+              Bulk JSON Importer
+            </span>
+          </button>
+        )}
 
         {/* Display Settings Toggle Icon */}
         <button

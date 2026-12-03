@@ -157,9 +157,16 @@ export interface BankQuestion {
   question: Question;
 }
 
-export function isFillInTheBlankItem(text: string, sectionType?: string): boolean {
+export function isFillInTheBlankItem(
+  text: string,
+  sectionType?: string,
+  kind?: QuestionKind,
+  subsection?: string
+): boolean {
   const secLower = (sectionType || '').toLowerCase();
   if (secLower.includes('blank')) return true;
+  if (kind === 'mcq') return false;
+  if (subsection || secLower.includes('grammar')) return false;
   if (/_{3,}/.test(text || '')) return true;
   if (/\bfill\s+in\s+the\s+blank/i.test(text || '')) return true;
   return false;
@@ -187,7 +194,12 @@ export function buildBankQuestions(units: CurriculumUnitItem[]): BankQuestion[] 
           sectionType: section.type,
           ...(qObj.subsection ? { subsection: qObj.subsection } : {}),
           kind,
-          isFillInTheBlank: isFillInTheBlankItem(qObj.text, section.type),
+          isFillInTheBlank: isFillInTheBlankItem(
+            qObj.text,
+            section.type,
+            kind,
+            qObj.subsection
+          ),
           question: qObj,
         });
       });
@@ -331,9 +343,10 @@ export function mergeQuestionsIntoPaper(paper: ExamPaper, incoming: Question[]):
 
 function formatPatternNum(
   idx: number,
-  style?: 'roman' | 'decimal' | 'section-c-from-3'
+  style?: 'roman' | 'decimal' | 'from-2' | 'section-c-from-3'
 ): string {
   if (style === 'section-c-from-3') return `${idx + 3}.`;
+  if (style === 'from-2') return `${idx + 2}.`;
   if (style === 'decimal') return `${idx + 1}.`;
   const roman = [
     'i.', 'ii.', 'iii.', 'iv.', 'v.', 'vi.', 'vii.', 'viii.', 'ix.', 'x.',
@@ -471,10 +484,10 @@ export function replaceQuestionsInPaper(
 
       return {
         id: existing?.id || `sec-pp-man-${sIdx}-${Date.now()}`,
-        name: existing?.name || sp.name,
-        subtitle: existing?.subtitle || sp.subtitle,
+        name: sp.name,
+        subtitle: sp.subtitle,
         marksBadge: keepPatternBadge ? sp.marksBadge : `${totalSecMarks} Marks`,
-        instruction: existing?.instruction || sp.instruction,
+        instruction: sp.instruction,
         ...(patternSubsections && patternSubsections.length > 0
           ? { subsections: patternSubsections }
           : {}),
@@ -489,13 +502,19 @@ export function replaceQuestionsInPaper(
       (sum, sec) => sum + sec.questions.reduce((qs, q) => qs + (q.marks || 0), 0),
       0
     );
+    const seedHeader = patternSeed.sourcePaperHeader;
 
     return {
       ...paper,
+      title: patternSeed.pastPaperTitle || paper.title,
+      classGrade: patternSeed.classGrade || paper.classGrade,
+      subjectCategory: patternSeed.subject || paper.subjectCategory,
       sections,
       header: {
-        ...paper.header,
-        maxMarks: matchesAllPatternCounts ? paper.header.maxMarks : String(totalComputed),
+        ...(seedHeader ? seedHeader : paper.header),
+        maxMarks: matchesAllPatternCounts
+          ? (seedHeader?.maxMarks || paper.header.maxMarks)
+          : String(totalComputed),
       },
       updatedAt: new Date().toISOString(),
     };

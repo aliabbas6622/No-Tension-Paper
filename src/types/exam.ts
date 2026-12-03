@@ -228,7 +228,7 @@ export interface PastPaperSectionPattern {
   totalSectionMarks: number;
   marksBadge: string;
   instruction: string;
-  numberingStyle?: 'roman' | 'decimal' | 'section-c-from-3';
+  numberingStyle?: 'roman' | 'decimal' | 'from-2' | 'section-c-from-3';
   subsectionPatterns?: PastPaperSubsectionPattern[];
 }
 

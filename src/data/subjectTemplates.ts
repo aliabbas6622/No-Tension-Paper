@@ -1,16 +1,29 @@
 import { SubjectTemplate, ExamPaper } from '../types/exam';
 import { DEFAULT_EXAM_PAPER } from './defaultPaper';
+import { XI_ENGLISH_MODEL_PAPER } from './xiEnglishModelPaper';
+import { CS_2026_MODEL_PAPER } from './csModelPaper2026';
+import { ENGLISH_2026_MODEL_PAPER } from './englishModelPaper2026';
 
 export const BUILT_IN_TEMPLATES: SubjectTemplate[] = [
   {
-    id: 'tpl-cs-paper-2',
-    name: 'Computer Paper II (Intermediate)',
-    subject: 'COMPUTER PAPER II',
-    group: 'COMPUTER SCIENCE GROUP',
+    id: 'tpl-cs-model-2026',
+    name: 'Computer Science Model Paper 2026 (New Book)',
+    subject: 'COMPUTER SCIENCE PAPER - I',
+    group: 'According to New Book (Class 11)',
     category: 'Computer Science',
-    description: 'Standard intermediate board paper layout with Logic gates, Networks, and MCQs.',
+    description: 'Official 2026 Karachi Board 75-mark paper: 15 MCQs, 10 Short questions with OR options, 5 Detailed questions.',
     isBuiltIn: true,
-    paper: DEFAULT_EXAM_PAPER,
+    paper: CS_2026_MODEL_PAPER,
+  },
+  {
+    id: 'tpl-english-model-2026',
+    name: 'English Normal Paper - I Model Paper 2026 (New Book)',
+    subject: 'ENGLISH NORMAL PAPER - I',
+    group: 'According to New Book (All Groups)',
+    category: 'English',
+    description: 'Official 2026 Karachi Board 80-mark paper: Section B-I & B-II (Grammar/Poetry), Section C (Essay, CV, Report & Seen Comprehension).',
+    isBuiltIn: true,
+    paper: ENGLISH_2026_MODEL_PAPER,
   },
   {
     id: 'tpl-math-1',
@@ -581,6 +594,17 @@ export const BUILT_IN_TEMPLATES: SubjectTemplate[] = [
         },
       ],
     },
+  },
+  {
+    id: 'tpl-eng-xi-model-paper',
+    name: 'XI English Model Paper (100 Marks)',
+    subject: 'ENGLISH (COMPULSORY) PAPER I',
+    group: 'ALL GROUPS',
+    category: 'English',
+    description:
+      'Complete 100-mark model paper with 20 MCQs, Prose/Poem/Grammar Section B, and Comprehension/Précis/Essay/CV Section C.',
+    isBuiltIn: true,
+    paper: XI_ENGLISH_MODEL_PAPER,
   },
 ];
 

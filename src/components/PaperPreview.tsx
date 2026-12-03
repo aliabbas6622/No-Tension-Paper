@@ -813,7 +813,13 @@ export const PaperPreview: React.FC<PaperPreviewProps> = ({
                   isSelected((t) => t.kind === 'header' && t.key === 'groupName')
                 )}`}
               >
-                {header.groupName || 'COMPUTER SCIENCE GROUP'}
+                {header.groupName?.includes('According to New Book') ? (
+                  <span className="inline-block border border-black px-3 py-0.5 text-xs font-semibold uppercase tracking-wider">
+                    {header.groupName}
+                  </span>
+                ) : (
+                  header.groupName || 'COMPUTER SCIENCE GROUP'
+                )}
               </div>
               <div
                 data-paper-editable
@@ -1094,7 +1100,7 @@ export const PaperPreview: React.FC<PaperPreviewProps> = ({
                                 )}`}
                               >
                                 <span className="font-bold inline-block mr-1.5">{q.number}</span>
-                                <span>{q.text}</span>
+                                <span className="whitespace-pre-line">{q.text}</span>
                               </div>
                               {/* Marks Note */}
                               {settings.showQuestionMarks !== false && q.marks && q.type !== 'mcq' && (

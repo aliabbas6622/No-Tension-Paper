@@ -1,0 +1,604 @@
+{
+  "sectionA": [
+    {
+      "number": "i.",
+      "type": "mcq",
+      "text": "Technology ensures public safety through:",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "teleportation"
+        },
+        {
+          "label": "(b)",
+          "text": "telepresence"
+        },
+        {
+          "label": "(c)",
+          "text": "telemarketing"
+        },
+        {
+          "label": "(d)",
+          "text": "telepathy"
+        }
+      ]
+    },
+    {
+      "number": "ii.",
+      "type": "mcq",
+      "text": "An Abbot is the head of a/an:",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "institution"
+        },
+        {
+          "label": "(b)",
+          "text": "university"
+        },
+        {
+          "label": "(c)",
+          "text": "monastery"
+        },
+        {
+          "label": "(d)",
+          "text": "household"
+        }
+      ]
+    },
+    {
+      "number": "iii.",
+      "type": "mcq",
+      "text": "The full name of E.B. White was:",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "Edward Blunden White"
+        },
+        {
+          "label": "(b)",
+          "text": "Elwyn Brooks White"
+        },
+        {
+          "label": "(c)",
+          "text": "Edward Booker White"
+        },
+        {
+          "label": "(d)",
+          "text": "Eric Blake White"
+        }
+      ]
+    },
+    {
+      "number": "iv.",
+      "type": "mcq",
+      "text": "\"Ali sometimes eats fast food.\" Identify the part of speech of the word 'sometimes':",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "verb"
+        },
+        {
+          "label": "(b)",
+          "text": "adjective"
+        },
+        {
+          "label": "(c)",
+          "text": "adverb"
+        },
+        {
+          "label": "(d)",
+          "text": "noun"
+        }
+      ]
+    },
+    {
+      "number": "v.",
+      "type": "mcq",
+      "text": "According to the alien, civilization on Earth is just:",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "at the ending"
+        },
+        {
+          "label": "(b)",
+          "text": "at the beginning"
+        },
+        {
+          "label": "(c)",
+          "text": "in full bloom"
+        },
+        {
+          "label": "(d)",
+          "text": "creeping"
+        }
+      ]
+    },
+    {
+      "number": "vi.",
+      "type": "mcq",
+      "text": "Loisel gives Mathilde four hundred francs to:",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "buy outfits"
+        },
+        {
+          "label": "(b)",
+          "text": "go to the theatre"
+        },
+        {
+          "label": "(c)",
+          "text": "buy jewellery"
+        },
+        {
+          "label": "(d)",
+          "text": "help her friend"
+        }
+      ]
+    },
+    {
+      "number": "vii.",
+      "type": "mcq",
+      "text": "The digital revolution mainly depends on:",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "physical nature"
+        },
+        {
+          "label": "(b)",
+          "text": "improved life"
+        },
+        {
+          "label": "(c)",
+          "text": "hardware innovation"
+        },
+        {
+          "label": "(d)",
+          "text": "integrated circuits"
+        }
+      ]
+    },
+    {
+      "number": "viii.",
+      "type": "mcq",
+      "text": "According to Ralph Waldo Emerson's essay 'Self-Reliance', envy is:",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "bliss"
+        },
+        {
+          "label": "(b)",
+          "text": "suicide"
+        },
+        {
+          "label": "(c)",
+          "text": "evil"
+        },
+        {
+          "label": "(d)",
+          "text": "ignorance"
+        }
+      ]
+    },
+    {
+      "number": "ix.",
+      "type": "mcq",
+      "text": "In the sentence, \"He is writing an article,\" the verb 'writing' is:",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "transitive"
+        },
+        {
+          "label": "(b)",
+          "text": "intransitive"
+        },
+        {
+          "label": "(c)",
+          "text": "auxiliary"
+        },
+        {
+          "label": "(d)",
+          "text": "modal"
+        }
+      ]
+    },
+    {
+      "number": "x.",
+      "type": "mcq",
+      "text": "Kreton's spaceship was of this shape:",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "oval"
+        },
+        {
+          "label": "(b)",
+          "text": "triangular"
+        },
+        {
+          "label": "(c)",
+          "text": "elliptical"
+        },
+        {
+          "label": "(d)",
+          "text": "square"
+        }
+      ]
+    },
+    {
+      "number": "xi.",
+      "type": "mcq",
+      "text": "According to the Quaid-e-Azam, the first duty of a government is to maintain:",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "law and order"
+        },
+        {
+          "label": "(b)",
+          "text": "discipline"
+        },
+        {
+          "label": "(c)",
+          "text": "peace"
+        },
+        {
+          "label": "(d)",
+          "text": "constitution"
+        }
+      ]
+    },
+    {
+      "number": "xii.",
+      "type": "mcq",
+      "text": "The cleaning staff ____infected the area to avoid the spread of disease. (Choose the correct prefix):",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "re"
+        },
+        {
+          "label": "(b)",
+          "text": "dis"
+        },
+        {
+          "label": "(c)",
+          "text": "mis"
+        },
+        {
+          "label": "(d)",
+          "text": "un"
+        }
+      ]
+    },
+    {
+      "number": "xiii.",
+      "type": "mcq",
+      "text": "\"He is the wisest fool of them all.\" This sentence contains the literary device:",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "alliteration"
+        },
+        {
+          "label": "(b)",
+          "text": "oxymoron"
+        },
+        {
+          "label": "(c)",
+          "text": "metaphor"
+        },
+        {
+          "label": "(d)",
+          "text": "simile"
+        }
+      ]
+    },
+    {
+      "number": "xiv.",
+      "type": "mcq",
+      "text": "Ozymandias was a Greek name for the Egyptian:",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "king"
+        },
+        {
+          "label": "(b)",
+          "text": "pharaoh"
+        },
+        {
+          "label": "(c)",
+          "text": "emperor"
+        },
+        {
+          "label": "(d)",
+          "text": "hero"
+        }
+      ]
+    },
+    {
+      "number": "xv.",
+      "type": "mcq",
+      "text": "The word 'Pakistan' was first used in a pamphlet named:",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "Now or Never"
+        },
+        {
+          "label": "(b)",
+          "text": "Comrade"
+        },
+        {
+          "label": "(c)",
+          "text": "Naunehal"
+        },
+        {
+          "label": "(d)",
+          "text": "Al-Hilal"
+        }
+      ]
+    },
+    {
+      "number": "xvi.",
+      "type": "mcq",
+      "text": "After returning from the bank, Stephen Leacock kept his savings in:",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "pocket"
+        },
+        {
+          "label": "(b)",
+          "text": "bank"
+        },
+        {
+          "label": "(c)",
+          "text": "silver-box"
+        },
+        {
+          "label": "(d)",
+          "text": "sock"
+        }
+      ]
+    },
+    {
+      "number": "xvii.",
+      "type": "mcq",
+      "text": "The traveler told the poet that he had seen in the desert this thing:",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "a statue"
+        },
+        {
+          "label": "(b)",
+          "text": "sculptor"
+        },
+        {
+          "label": "(c)",
+          "text": "an oasis"
+        },
+        {
+          "label": "(d)",
+          "text": "a snake"
+        }
+      ]
+    },
+    {
+      "number": "xviii.",
+      "type": "mcq",
+      "text": "The slave was fearful and thrown into the sea to:",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "catch fish"
+        },
+        {
+          "label": "(b)",
+          "text": "save boat"
+        },
+        {
+          "label": "(c)",
+          "text": "gain experience"
+        },
+        {
+          "label": "(d)",
+          "text": "go drowning"
+        }
+      ]
+    },
+    {
+      "number": "xix.",
+      "type": "mcq",
+      "text": "General Powers accused Kreton of coming to Earth:",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "100 years too soon"
+        },
+        {
+          "label": "(b)",
+          "text": "to spread a mysterious disease"
+        },
+        {
+          "label": "(c)",
+          "text": "to discover some natural resources"
+        },
+        {
+          "label": "(d)",
+          "text": "to reconnoiter before an invasion"
+        }
+      ]
+    },
+    {
+      "number": "xx.",
+      "type": "mcq",
+      "text": "Society acquires new arts and loses old:",
+      "marks": 1,
+      "optionColumns": 2,
+      "options": [
+        {
+          "label": "(a)",
+          "text": "ways"
+        },
+        {
+          "label": "(b)",
+          "text": "methods"
+        },
+        {
+          "label": "(c)",
+          "text": "instincts"
+        },
+        {
+          "label": "(d)",
+          "text": "approaches"
+        }
+      ]
+    }
+  ],
+  "sectionB": [
+    {
+      "number": "i.",
+      "type": "short",
+      "text": "Why is Mathilde a symbol of greed and remorse?",
+      "marks": 4
+    },
+    {
+      "number": "ii.",
+      "type": "short",
+      "text": "How has the technological revolution facilitated commerce, education, and health?",
+      "marks": 4
+    },
+    {
+      "number": "iii.",
+      "type": "short",
+      "text": "Why did Booker T. Washington not make a favourable impression on the head teacher?",
+      "marks": 4
+    },
+    {
+      "number": "iv.",
+      "type": "short",
+      "text": "Why is Singapore called the fusion of the East and the West?",
+      "marks": 4
+    },
+    {
+      "number": "v.",
+      "type": "short",
+      "text": "Where and why do Khahoris spend their days and nights?",
+      "marks": 4
+    },
+    {
+      "number": "vi.",
+      "type": "short",
+      "text": "Where did Lucy live and what kind of child was she?",
+      "marks": 4
+    },
+    {
+      "number": "vii.",
+      "type": "short",
+      "text": "Why does the poet suggest people to be like 'Good Timber'?",
+      "marks": 4
+    },
+    {
+      "number": "viii.",
+      "type": "short",
+      "text": "What does Edgar A. Guest mean by the line, \"Life is queer with its twists and turns\"?",
+      "marks": 4
+    },
+    {
+      "number": "ix.",
+      "type": "short",
+      "text": "Change the narration:\n(a) 'Call the ambulance,' said the man.\n(b) The teacher said to the students, 'Respect elders.'\n(c) The passerby said to me, 'Do you know the way?'\n(d) She said, 'Alas! My brother failed the test.'",
+      "marks": 4
+    },
+    {
+      "number": "x.",
+      "type": "short",
+      "text": "Change the voice:\n(a) Birds build nests.\n(b) Who taught you English?\n(c) I was sending the email.\n(d) We have bought his house.",
+      "marks": 4
+    },
+    {
+      "number": "xi.",
+      "type": "short",
+      "text": "Do as directed:\n(a) You are calm. (Insert adverb 'always' in the right place)\n(b) He killed him ____ the dagger. (Insert the right preposition)\n(c) she said you are speaking nonsense. (Punctuate)\n(d) If I were you, I ...... (Complete the sentence)",
+      "marks": 4
+    },
+    {
+      "number": "xii.",
+      "type": "short",
+      "text": "Spot the errors, and correct the verb, preposition, and article in the following sentences:\n(a) He is afraid from snakes.\n(b) An apple a day keeps a doctor away.\n(c) He sees two young sailors yesterday.\n(d) These boys are playing cricket since 10 o'clock.",
+      "marks": 4
+    }
+  ],
+  "sectionC": [
+    {
+      "number": "i.",
+      "type": "detailed",
+      "text": "Read the following passage and answer the questions that follow:\n--OR--\nMake a précis of the following passage and suggest a suitable title to it:\n\n\"Bullying is a repeated and intentional use of words or actions against someone or a group of people to cause distress and risk to their wellbeing. It is a global phenomenon that has existed for centuries; its trend has now evolved due to the increasing rise of the internet and social media, where people bully each other through online comments. Being bullied can have a detrimental impact on one's life. It also leads to negative outcomes among the individuals involved. Typically, bullying can be categorized into four main types: physical, verbal, social, and a recent addition, online or cyber. People with mental and physical disabilities are likely to be bullied more than normal people. Individuals suffering from disabilities are at risk to develop poor mental health once bullied. It is probable that they will experience anxiety, depression, low self-esteem, and other risks that are associated with bullying.\"\n\n(a) What are the impacts of bullying on human health?\n(b) Who are likely to be affected by bullying?\n(c) How can bullying be categorized into different types?\n(d) Give the parts of speech of the following words:\n    i. bullying   ii. typically   iii. evolved   iv. where",
+      "marks": 10
+    },
+    {
+      "number": "ii.",
+      "type": "detailed",
+      "text": "Write an email to the Principal of your college asking for permission to arrange a campaign against Vape addiction in youth.\n--OR--\nWrite a report on the Science Exhibition held in your college.\n--OR--\nWrite a narrative account on the day you were stuck in traffic for a few hours.",
+      "marks": 10
+    },
+    {
+      "number": "iii.",
+      "type": "detailed",
+      "text": "Write an essay to compare and contrast on any ONE of the following:\n(a) Paper Books vs E-Books\n(b) Human Intelligence vs Artificial Intelligence\n(c) City Life vs Village Life\n(d) Healthy Food vs Fast Food",
+      "marks": 10
+    },
+    {
+      "number": "iv.",
+      "type": "detailed",
+      "text": "Draft a covering letter along with a CV for the post of Data Scientist OR Lecturer in Computer Science.",
+      "marks": 10
+    }
+  ]
+}

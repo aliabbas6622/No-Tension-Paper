@@ -14,9 +14,12 @@ import {
   Plus,
   Trash2,
   Copy,
+  Files,
+  ArrowRightLeft,
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  ChevronLeft,
   Code2,
   BookOpen,
   SplitSquareVertical,
@@ -32,6 +35,22 @@ interface EditorPanelProps {
   onUpdateHeader: (header: Partial<ExamHeader>) => void;
   onUpdateSection: (sectionId: string, updated: Partial<ExamSection>) => void;
   onDeleteSection: (sectionId: string) => void;
+  onDuplicateSection: (sectionId: string) => void;
+  onMoveSection: (sectionId: string, direction: 'prev' | 'next') => void;
+  onClearSectionQuestions: (sectionId: string) => void;
+  onDeleteSubsectionWithQuestions: (sectionId: string, subsection: string) => void;
+  onCopyOrMoveQuestionToSection: (
+    fromSectionId: string,
+    questionId: string,
+    toSectionId: string,
+    mode: 'copy' | 'move'
+  ) => void;
+  onOpenAddSectionModal: () => void;
+  onOpenCopySectionModal: (options?: {
+    targetSectionId?: string;
+    sourceSectionId?: string;
+    sourceSubsection?: string;
+  }) => void;
   onReorderQuestions: (sectionId: string, fromIndex: number, toIndex: number) => void;
   onAddQuestion: (sectionId: string, type: QuestionType, subsection?: string) => void;
   onUpdateQuestion: (sectionId: string, questionId: string, updated: Partial<Question>) => void;
@@ -40,6 +59,7 @@ interface EditorPanelProps {
   onRenumberQuestions: (sectionId: string, style: 'roman' | 'decimal' | 'alpha') => void;
   excludedQuestionTexts?: string[];
   onOpenMassJson: () => void;
+  onOpenUniversalBulkJson?: () => void;
 }
 
 export const EditorPanel: React.FC<EditorPanelProps> = ({
@@ -49,6 +69,13 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   onUpdateHeader,
   onUpdateSection,
   onDeleteSection,
+  onDuplicateSection,
+  onMoveSection,
+  onClearSectionQuestions,
+  onDeleteSubsectionWithQuestions,
+  onCopyOrMoveQuestionToSection,
+  onOpenAddSectionModal,
+  onOpenCopySectionModal,
   onReorderQuestions,
   onAddQuestion,
   onUpdateQuestion,
@@ -57,14 +84,115 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   onRenumberQuestions,
   excludedQuestionTexts = [],
   onOpenMassJson,
+  onOpenUniversalBulkJson,
 }) => {
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [expandedQuestionIds, setExpandedQuestionIds] = useState<Record<string, boolean>>({});
   const [questionToReplace, setQuestionToReplace] = useState<Question | null>(null);
   const [newSubsectionInput, setNewSubsectionInput] = useState('');
+  const [questionTransferTargetById, setQuestionTransferTargetById] = useState<
+    Record<string, string>
+  >({});
 
   const activeSection = paper.sections.find((s) => s.id === activeSectionId);
+  const activeSectionIndex = activeSection
+    ? paper.sections.findIndex((s) => s.id === activeSection.id)
+    : -1;
+
+  const renderSectionManagerStrip = () => (
+    <div className="flex flex-wrap items-center gap-1.5 pb-2.5 border-b border-neutral-200 dark:border-neutral-800">
+      <button
+        type="button"
+        onClick={() => onSelectSection('header')}
+        className={`px-2 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer ${
+          activeSectionId === 'header'
+            ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-black dark:border-white'
+            : 'bg-neutral-50 dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300 hover:border-neutral-400 dark:hover:border-neutral-600'
+        }`}
+      >
+        Header
+      </button>
+
+      {paper.sections.map((sec) => {
+        const isActive = activeSectionId === sec.id;
+        return (
+          <div
+            key={sec.id}
+            className={`inline-flex items-center rounded-lg border text-[11px] font-medium transition overflow-hidden ${
+              isActive
+                ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-black dark:border-white'
+                : 'bg-neutral-50 dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-300 hover:border-neutral-400 dark:hover:border-neutral-600'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => onSelectSection(sec.id)}
+              className="px-2 py-1 flex items-center gap-1 cursor-pointer"
+              title={`${sec.name} ${sec.subtitle}`}
+            >
+              <span className="truncate max-w-[96px]">{sec.name}</span>
+              <span
+                className={`text-[9px] font-mono ${
+                  isActive ? 'opacity-75' : 'text-neutral-500'
+                }`}
+              >
+                ({sec.questions.length})
+              </span>
+            </button>
+            {paper.sections.length > 1 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (
+                    window.confirm(
+                      `Delete ${sec.name} and all ${sec.questions.length} question(s) in it?`
+                    )
+                  ) {
+                    onDeleteSection(sec.id);
+                  }
+                }}
+                className={`pr-1.5 pl-0.5 py-1 transition cursor-pointer ${
+                  isActive
+                    ? 'opacity-75 hover:opacity-100'
+                    : 'text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
+                }`}
+                title={`Delete whole ${sec.name}`}
+                aria-label={`Delete whole ${sec.name}`}
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+        );
+      })}
+
+      <button
+        type="button"
+        onClick={onOpenAddSectionModal}
+        className="px-2 py-1 rounded-lg border border-dashed border-neutral-300 dark:border-neutral-700 text-[11px] font-medium text-neutral-700 dark:text-neutral-300 hover:border-neutral-900 dark:hover:border-white hover:text-neutral-900 dark:hover:text-white flex items-center gap-1 transition cursor-pointer"
+        title="Add a new section"
+      >
+        <Plus className="w-3 h-3" />
+        <span>Section</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() =>
+          onOpenCopySectionModal({
+            targetSectionId: activeSection?.id || paper.sections[0]?.id,
+          })
+        }
+        className="px-2 py-1 rounded-lg border border-neutral-300 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 text-[11px] font-medium text-neutral-700 dark:text-neutral-300 hover:border-neutral-900 dark:hover:border-white flex items-center gap-1 transition cursor-pointer"
+        title="Copy content from another section or saved paper"
+      >
+        <Files className="w-3 h-3" />
+        <span>Copy From...</span>
+      </button>
+    </div>
+  );
 
   const formatShortSubLabel = (label: string): string => {
     const parenMatch = label.match(/\(([^)]+)\)\s*$/);
@@ -130,6 +258,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     const { header } = paper;
     return (
       <div className="h-full overflow-y-auto p-4 sm:p-5 space-y-4 bg-white text-neutral-900 dark:bg-black dark:text-white">
+        {renderSectionManagerStrip()}
         <div className="flex items-center justify-between pb-2 border-b border-neutral-200 dark:border-neutral-800">
           <div>
             <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-white">
@@ -353,31 +482,105 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   // Section Editor View
   return (
     <div className="h-full overflow-y-auto p-4 sm:p-5 space-y-4 bg-white text-neutral-900 dark:bg-black dark:text-white">
+      {renderSectionManagerStrip()}
+
       {/* Section Settings Header */}
       <div className="bg-neutral-50 dark:bg-neutral-950 p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
-            Section Info
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <div className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
+              Section Info
+            </div>
+            {paper.sections.length > 1 && (
+              <div className="flex items-center gap-0.5 ml-1">
+                <button
+                  type="button"
+                  disabled={activeSectionIndex <= 0}
+                  onClick={() => onMoveSection(activeSection.id, 'prev')}
+                  className="p-0.5 rounded text-neutral-500 hover:text-neutral-900 dark:hover:text-white disabled:opacity-25 cursor-pointer"
+                  title="Move section earlier"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  disabled={activeSectionIndex < 0 || activeSectionIndex >= paper.sections.length - 1}
+                  onClick={() => onMoveSection(activeSection.id, 'next')}
+                  className="p-0.5 rounded text-neutral-500 hover:text-neutral-900 dark:hover:text-white disabled:opacity-25 cursor-pointer"
+                  title="Move section later"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() =>
+                onOpenCopySectionModal({ targetSectionId: activeSection.id })
+              }
+              className="text-[11px] text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white flex items-center gap-1 transition cursor-pointer"
+              title="Copy questions from another section or paper into this section"
+            >
+              <Files className="w-3 h-3" />
+              <span>Copy From</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onDuplicateSection(activeSection.id)}
+              className="text-[11px] text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white flex items-center gap-1 transition cursor-pointer"
+              title="Duplicate whole section with all its questions"
+            >
+              <Copy className="w-3 h-3" />
+              <span>Duplicate</span>
+            </button>
+
             {/* Mass JSON Trigger in header */}
             <button
+              type="button"
               onClick={onOpenMassJson}
               className="text-[11px] text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white flex items-center gap-1 transition cursor-pointer"
               title="Bulk import or export questions as JSON"
             >
               <Code2 className="w-3.5 h-3.5" />
-              <span>JSON Bulk Tool</span>
+              <span>JSON</span>
             </button>
+
+            {activeSection.questions.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      `Remove all ${activeSection.questions.length} question(s) from ${activeSection.name}?`
+                    )
+                  ) {
+                    onClearSectionQuestions(activeSection.id);
+                  }
+                }}
+                className="text-[11px] text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white flex items-center gap-1 transition cursor-pointer"
+                title="Clear all questions in this section"
+              >
+                <span>Clear Qs</span>
+              </button>
+            )}
 
             {paper.sections.length > 1 && (
               <button
+                type="button"
                 onClick={() => {
-                  if (window.confirm(`Delete ${activeSection.name}?`)) {
+                  if (
+                    window.confirm(
+                      `Delete ${activeSection.name} and all ${activeSection.questions.length} question(s)?`
+                    )
+                  ) {
                     onDeleteSection(activeSection.id);
                   }
                 }}
                 className="text-[11px] text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white flex items-center gap-1 transition cursor-pointer"
+                title="Delete whole section"
               >
                 <Trash2 className="w-3 h-3" />
                 <span>Delete Section</span>
@@ -572,16 +775,28 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                         <span className="font-mono text-[9px] text-neutral-500">
                           ({count})
                         </span>
-                        {count === 0 && (
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveSubsection(sub)}
-                            className="text-neutral-400 hover:text-neutral-900 dark:hover:text-white cursor-pointer"
-                            title={`Remove empty ${sub} container`}
-                          >
-                            <X className="w-2.5 h-2.5" />
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (count === 0) {
+                              handleRemoveSubsection(sub);
+                            } else if (
+                              window.confirm(
+                                `Delete ${sub} container and all ${count} question(s) inside it?`
+                              )
+                            ) {
+                              onDeleteSubsectionWithQuestions(activeSection.id, sub);
+                            }
+                          }}
+                          className="text-neutral-400 hover:text-neutral-900 dark:hover:text-white cursor-pointer"
+                          title={
+                            count === 0
+                              ? `Remove empty ${sub} container`
+                              : `Delete ${sub} and its ${count} question(s)`
+                          }
+                        >
+                          <X className="w-2.5 h-2.5" />
+                        </button>
                       </span>
                     );
                   })}
@@ -591,6 +806,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               <div className="flex items-center gap-1.5">
                 <input
                   type="text"
+                  data-native-undo="true"
                   value={newSubsectionInput}
                   onChange={(e) => setNewSubsectionInput(e.target.value)}
                   onKeyDown={(e) => {
@@ -1001,6 +1217,68 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded px-2.5 py-1 text-xs text-neutral-900 dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-hidden focus:border-neutral-900 dark:focus:border-white"
                     />
                   </div>
+
+                  {/* Copy / Move Question to Another Section */}
+                  {paper.sections.length > 1 && (() => {
+                    const otherSections = paper.sections.filter((s) => s.id !== activeSection.id);
+                    const chosenTargetId =
+                      questionTransferTargetById[q.id] &&
+                      otherSections.some((s) => s.id === questionTransferTargetById[q.id])
+                        ? questionTransferTargetById[q.id]
+                        : otherSections[0]?.id || '';
+                    return (
+                      <div className="pt-2 border-t border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] text-neutral-500 flex items-center gap-1 mr-auto">
+                          <ArrowRightLeft className="w-3 h-3" />
+                          <span>Send to section:</span>
+                        </span>
+                        <select
+                          value={chosenTargetId}
+                          onChange={(e) =>
+                            setQuestionTransferTargetById((prev) => ({
+                              ...prev,
+                              [q.id]: e.target.value,
+                            }))
+                          }
+                          className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded px-2 py-1 text-[11px] text-neutral-900 dark:text-white"
+                        >
+                          {otherSections.map((sec) => (
+                            <option key={sec.id} value={sec.id}>
+                              {sec.name}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onCopyOrMoveQuestionToSection(
+                              activeSection.id,
+                              q.id,
+                              chosenTargetId,
+                              'copy'
+                            )
+                          }
+                          className="px-2 py-1 rounded border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 hover:bg-neutral-100 dark:hover:bg-neutral-900 text-[10px] font-medium cursor-pointer"
+                        >
+                          Copy
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onCopyOrMoveQuestionToSection(
+                              activeSection.id,
+                              q.id,
+                              chosenTargetId,
+                              'move'
+                            )
+                          }
+                          className="px-2 py-1 rounded bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 text-[10px] font-semibold cursor-pointer"
+                        >
+                          Move
+                        </button>
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
             </div>
@@ -1066,6 +1344,38 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                           title={`Add Detailed Question to ${shortTitle}`}
                         >
                           +Long
+                        </button>
+                        {subItems.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenCopySectionModal({
+                                sourceSectionId: activeSection.id,
+                                sourceSubsection: subTitle,
+                              })
+                            }
+                            className="p-1 rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black hover:bg-neutral-100 dark:hover:bg-neutral-900 text-neutral-600 dark:text-neutral-300 cursor-pointer"
+                            title={`Copy ${shortTitle} questions to another section`}
+                          >
+                            <Files className="w-3 h-3" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (
+                              subItems.length === 0 ||
+                              window.confirm(
+                                `Delete ${subTitle} container and its ${subItems.length} question(s)?`
+                              )
+                            ) {
+                              onDeleteSubsectionWithQuestions(activeSection.id, subTitle);
+                            }
+                          }}
+                          className="p-1 rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black hover:bg-neutral-100 dark:hover:bg-neutral-900 text-neutral-500 hover:text-neutral-900 dark:hover:text-white cursor-pointer"
+                          title={`Delete ${shortTitle} container${subItems.length > 0 ? ' & its questions' : ''}`}
+                        >
+                          <Trash2 className="w-3 h-3" />
                         </button>
                       </div>
                     </div>
@@ -1135,15 +1445,31 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           </button>
         </div>
 
-        {/* Mass JSON Question Button */}
-        <button
-          onClick={onOpenMassJson}
-          className="w-full py-2 px-3 bg-neutral-50 border border-neutral-300 hover:border-neutral-400 text-neutral-900 dark:bg-neutral-950 dark:border-neutral-800 dark:hover:border-neutral-700 dark:text-white font-medium text-xs rounded-lg transition flex items-center justify-center gap-2 cursor-pointer"
-          title="Import or export multiple questions via JSON"
-        >
-          <Code2 className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400" />
-          <span>Mass Add / Export Questions via JSON</span>
-        </button>
+        {/* Universal Bulk JSON & Section JSON Buttons */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {onOpenUniversalBulkJson && (
+            <button
+              type="button"
+              onClick={onOpenUniversalBulkJson}
+              className="py-2 px-3 bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 font-semibold text-xs rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs hover:opacity-90"
+              title="Import all sections, questions, and subjects via JSON"
+            >
+              <Code2 className="w-3.5 h-3.5" />
+              <span>Bulk JSON (All Sections)</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onOpenMassJson}
+            className={`py-2 px-3 bg-neutral-50 border border-neutral-300 hover:border-neutral-400 text-neutral-900 dark:bg-neutral-950 dark:border-neutral-800 dark:hover:border-neutral-700 dark:text-white font-medium text-xs rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer ${
+              !onOpenUniversalBulkJson ? 'w-full' : ''
+            }`}
+            title="Import or export questions for this section only"
+          >
+            <Code2 className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400" />
+            <span>Section JSON</span>
+          </button>
+        </div>
       </div>
       {questionToReplace && (
         <QuestionBankReplaceModal

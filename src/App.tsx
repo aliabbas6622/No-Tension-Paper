@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useReducer } from 'react';
 import {
   AddSectionOptions,
   ENGLISH_SECTION_B_SUBSECTIONS,
@@ -12,7 +12,9 @@ import {
   PastPaperPatternSeed,
 } from './types/exam';
 import { DEFAULT_EXAM_PAPER } from './data/defaultPaper';
+import { XI_ENGLISH_MODEL_PAPER } from './data/xiEnglishModelPaper';
 import {
+  getAllSavedPapers,
   savePaperToLibrary,
   mergeCustomTemplatesToStorage,
   clonePaperForEditing,
@@ -33,6 +35,7 @@ import { GoogleDriveModal, DriveSaveFormat } from './components/GoogleDriveModal
 import { GmailModal } from './components/GmailModal';
 import { ExportModal } from './components/ExportModal';
 import { MassJsonModal } from './components/MassJsonModal';
+import { UniversalBulkJsonModal } from './components/UniversalBulkJsonModal';
 import { PaperShareModal } from './components/PaperShareModal';
 import { Dashboard } from './components/Dashboard';
 import { BuilderMode } from './components/BuilderMode';
@@ -41,6 +44,10 @@ import { PastPapersView } from './components/PastPapersView';
 import { PastPaperViewerModal } from './components/PastPaperViewerModal';
 import { PastPaperPatternModal } from './components/PastPaperPatternModal';
 import { AIPaperRefinerModal } from './components/AIPaperRefinerModal';
+import {
+  CopySectionApplyPayload,
+  CopySectionContentModal,
+} from './components/CopySectionContentModal';
 import { AppMode } from './components/ModeSwitcher';
 import { AppTheme } from './components/ThemeToggleButton';
 import {
@@ -49,6 +56,10 @@ import {
   refreshSectionMarksBadge,
   replaceQuestionsInPaper,
 } from './services/paperComposer';
+import {
+  createInitialPaperHistory,
+  paperHistoryReducer,
+} from './services/paperHistory';
 import {
   seedBiekClass11EnglishToFirestore,
   syncBundledQuestionBanks,
@@ -73,8 +84,58 @@ function createLocalId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
+const XI_MODEL_PAPER_SEED_FLAG = 'exam_maker_xi_eng_model_2026_v1';
+
 export default function App() {
-  const [viewMode, setViewMode] = useState<'dashboard' | 'past-papers' | 'builder' | 'auto' | 'workspace'>('dashboard');
+  const initialPaperBootRef = useRef<{
+    paper: ExamPaper;
+    openWorkspaceOnBoot: boolean;
+  } | null>(null);
+
+  if (!initialPaperBootRef.current) {
+    let initial = DEFAULT_EXAM_PAPER;
+    let openWorkspaceOnBoot = false;
+    try {
+      const existingSaved = getAllSavedPapers();
+      if (!existingSaved.some((p) => p.id === XI_ENGLISH_MODEL_PAPER.id)) {
+        savePaperToLibrary(XI_ENGLISH_MODEL_PAPER);
+      }
+
+      const savedDraftRaw = localStorage.getItem('exam_paper_active_draft');
+      let parsedDraft: ExamPaper | null = null;
+      if (savedDraftRaw) {
+        try {
+          parsedDraft = JSON.parse(savedDraftRaw) as ExamPaper;
+        } catch {
+          parsedDraft = null;
+        }
+      }
+
+      if (!localStorage.getItem(XI_MODEL_PAPER_SEED_FLAG)) {
+        if (
+          parsedDraft &&
+          parsedDraft.id &&
+          parsedDraft.id !== DEFAULT_EXAM_PAPER.id &&
+          parsedDraft.id !== XI_ENGLISH_MODEL_PAPER.id
+        ) {
+          savePaperToLibrary(parsedDraft);
+        }
+        initial = JSON.parse(JSON.stringify(XI_ENGLISH_MODEL_PAPER)) as ExamPaper;
+        openWorkspaceOnBoot = true;
+        localStorage.setItem(XI_MODEL_PAPER_SEED_FLAG, '1');
+      } else if (parsedDraft) {
+        initial = parsedDraft;
+      }
+    } catch {
+      initial = XI_ENGLISH_MODEL_PAPER;
+    }
+
+    initialPaperBootRef.current = { paper: initial, openWorkspaceOnBoot };
+  }
+
+  const [viewMode, setViewMode] = useState<'dashboard' | 'past-papers' | 'builder' | 'auto' | 'workspace'>(() =>
+    initialPaperBootRef.current?.openWorkspaceOnBoot ? 'workspace' : 'dashboard'
+  );
   const [theme, setTheme] = useState<AppTheme>(() => {
     try {
       const saved = localStorage.getItem('exam_maker_theme');
@@ -100,19 +161,35 @@ export default function App() {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
-  const [paper, setPaper] = useState<ExamPaper>(() => {
+  const [paperHistory, dispatchPaperHistory] = useReducer(
+    paperHistoryReducer,
+    undefined,
+    () => createInitialPaperHistory(initialPaperBootRef.current?.paper || XI_ENGLISH_MODEL_PAPER)
+  );
+  const paper = paperHistory.present;
+  const canUndo = paperHistory.past.length > 0;
+  const canRedo = paperHistory.future.length > 0;
+
+  useEffect(() => {
     try {
-      const saved = localStorage.getItem('exam_paper_active_draft');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      // fallback
+      localStorage.setItem('exam_paper_active_draft', JSON.stringify(paper));
+    } catch {
+      // ignore
     }
-    return DEFAULT_EXAM_PAPER;
-  });
+  }, [paper]);
 
   const [activeSectionId, setActiveSectionId] = useState<string>(
     () => paper.sections[0]?.id || 'header'
   );
+
+  useEffect(() => {
+    if (
+      activeSectionId !== 'header' &&
+      !paper.sections.some((sec) => sec.id === activeSectionId)
+    ) {
+      setActiveSectionId(paper.sections[0]?.id || 'header');
+    }
+  }, [paper.sections, activeSectionId]);
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState<boolean>(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState<boolean>(false);
   const [isGoogleDocsModalOpen, setIsGoogleDocsModalOpen] = useState<boolean>(false);
@@ -120,6 +197,7 @@ export default function App() {
   const [isGmailModalOpen, setIsGmailModalOpen] = useState<boolean>(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState<boolean>(false);
   const [isMassJsonModalOpen, setIsMassJsonModalOpen] = useState<boolean>(false);
+  const [isUniversalBulkJsonOpen, setIsUniversalBulkJsonOpen] = useState<boolean>(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState<boolean>(false);
   const [shareTargetPaper, setShareTargetPaper] = useState<ExamPaper | null>(null);
   const [viewerPastPaper, setViewerPastPaper] = useState<PastPaperRecord | null>(null);
@@ -134,6 +212,12 @@ export default function App() {
   const [addSecSplitEnglish, setAddSecSplitEnglish] = useState<boolean>(false);
   const [addSecSubsections, setAddSecSubsections] = useState<string[]>([]);
   const [addSecNewSubInput, setAddSecNewSubInput] = useState<string>('');
+  const [copySectionModalConfig, setCopySectionModalConfig] = useState<{
+    isOpen: boolean;
+    targetSectionId?: string;
+    sourceSectionId?: string;
+    sourceSubsection?: string;
+  }>({ isOpen: false });
 
   const [driveModalConfig, setDriveModalConfig] = useState<{
     targetPaper?: ExamPaper;
@@ -251,6 +335,14 @@ export default function App() {
           remotePapers.forEach((p) => savePaperToLibrary(p));
         }
 
+        const hasRemoteXiModel = remotePapers?.some(
+          (p) => p.id === XI_ENGLISH_MODEL_PAPER.id
+        );
+        if (!hasRemoteXiModel) {
+          savePaperToLibrary(XI_ENGLISH_MODEL_PAPER);
+          await saveExamPaperToFirestore(XI_ENGLISH_MODEL_PAPER).catch(() => {});
+        }
+
         if (remoteTemplates && remoteTemplates.length > 0) {
           mergeCustomTemplatesToStorage(remoteTemplates);
         }
@@ -358,14 +450,85 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [openGmailForPaper, refreshPendingScheduledCount, showNotification]);
 
-  const updatePaper = (newPaper: ExamPaper) => {
-    setPaper(newPaper);
-    try {
-      localStorage.setItem('exam_paper_active_draft', JSON.stringify(newPaper));
-    } catch (e) {
-      // ignore
-    }
-  };
+  const updatePaper = useCallback(
+    (newPaper: ExamPaper, options?: { forceSnapshot?: boolean }) => {
+      dispatchPaperHistory({
+        type: 'UPDATE',
+        nextPaper: newPaper,
+        now: Date.now(),
+        forceSnapshot: options?.forceSnapshot,
+      });
+    },
+    []
+  );
+
+  const resetDocument = useCallback((nextPaper: ExamPaper) => {
+    dispatchPaperHistory({
+      type: 'RESET_DOCUMENT',
+      paper: nextPaper,
+    });
+  }, []);
+
+  const handleUndo = useCallback(() => {
+    if (!canUndo) return;
+    dispatchPaperHistory({ type: 'UNDO' });
+  }, [canUndo]);
+
+  const handleRedo = useCallback(() => {
+    if (!canRedo) return;
+    dispatchPaperHistory({ type: 'REDO' });
+  }, [canRedo]);
+
+  const isAnyModalOpen =
+    isTemplateModalOpen ||
+    isSettingsModalOpen ||
+    isGoogleDocsModalOpen ||
+    isGoogleDriveModalOpen ||
+    isGmailModalOpen ||
+    isExportModalOpen ||
+    isMassJsonModalOpen ||
+    isUniversalBulkJsonOpen ||
+    isShareModalOpen ||
+    Boolean(viewerPastPaper) ||
+    Boolean(patternModalPastPaper) ||
+    isAIRefinerOpen ||
+    isAddSectionModalOpen ||
+    copySectionModalConfig.isOpen;
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (viewMode !== 'workspace' || isAnyModalOpen) return;
+
+      const mod = e.ctrlKey || e.metaKey;
+      if (!mod || e.altKey) return;
+
+      const key = e.key.toLowerCase();
+      if (key !== 'z' && key !== 'y') return;
+
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (activeEl?.closest('[data-native-undo="true"], .fixed.inset-0')) {
+        return;
+      }
+
+      const isRedoShortcut = (key === 'z' && e.shiftKey) || (key === 'y' && !e.shiftKey);
+      const isUndoShortcut = key === 'z' && !e.shiftKey;
+
+      if (isUndoShortcut) {
+        e.preventDefault();
+        if (canUndo) {
+          dispatchPaperHistory({ type: 'UNDO' });
+        }
+      } else if (isRedoShortcut) {
+        e.preventDefault();
+        if (canRedo) {
+          dispatchPaperHistory({ type: 'REDO' });
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [viewMode, isAnyModalOpen, canUndo, canRedo]);
 
   // Header update
   const handleUpdateHeader = (updates: Partial<ExamHeader>) => {
@@ -403,15 +566,282 @@ export default function App() {
       showNotification('Examination paper must have at least one section.', 'error');
       return;
     }
+    const target = paper.sections.find((s) => s.id === sectionId);
     const updatedSections = paper.sections.filter((s) => s.id !== sectionId);
-    updatePaper({
-      ...paper,
-      sections: updatedSections,
-      updatedAt: new Date().toISOString(),
-    });
+    updatePaper(
+      {
+        ...paper,
+        sections: updatedSections,
+        updatedAt: new Date().toISOString(),
+      },
+      { forceSnapshot: true }
+    );
     if (activeSectionId === sectionId) {
       setActiveSectionId(updatedSections[0]?.id || 'header');
     }
+    if (target) {
+      showNotification(`Deleted ${target.name} (Ctrl+Z to undo).`);
+    }
+  };
+
+  const cloneQuestionsFresh = (sourceQuestions: Question[]): Question[] => {
+    const batchId = createLocalId('copy');
+    return sourceQuestions.map((q, qIdx) => {
+      const cloned = JSON.parse(JSON.stringify(q)) as Question;
+      return {
+        ...cloned,
+        id: `${batchId}-${qIdx}`,
+        ...(cloned.options
+          ? {
+              options: cloned.options.map((opt, optIdx) => ({
+                ...opt,
+                id: `${batchId}-${qIdx}-opt-${optIdx}`,
+              })),
+            }
+          : {}),
+      };
+    });
+  };
+
+  // Duplicate entire section right after the source section
+  const handleDuplicateSection = (sectionId: string) => {
+    const idx = paper.sections.findIndex((s) => s.id === sectionId);
+    if (idx < 0) return;
+    const source = paper.sections[idx];
+    const clonedQuestions = cloneQuestionsFresh(source.questions);
+    const clonedSection: ExamSection = {
+      ...(JSON.parse(JSON.stringify(source)) as ExamSection),
+      id: createLocalId('section'),
+      name: `${source.name} (Copy)`,
+      questions: clonedQuestions,
+    };
+    const nextSections = [...paper.sections];
+    nextSections.splice(idx + 1, 0, clonedSection);
+    updatePaper(
+      {
+        ...paper,
+        sections: nextSections,
+        updatedAt: new Date().toISOString(),
+      },
+      { forceSnapshot: true }
+    );
+    setActiveSectionId(clonedSection.id);
+    showNotification(`Duplicated ${source.name} (${clonedQuestions.length} Qs).`);
+  };
+
+  // Reorder section earlier/later
+  const handleMoveSection = (sectionId: string, direction: 'prev' | 'next') => {
+    const idx = paper.sections.findIndex((s) => s.id === sectionId);
+    if (idx < 0) return;
+    const targetIdx = direction === 'prev' ? idx - 1 : idx + 1;
+    if (targetIdx < 0 || targetIdx >= paper.sections.length) return;
+    const nextSections = [...paper.sections];
+    const [moved] = nextSections.splice(idx, 1);
+    nextSections.splice(targetIdx, 0, moved);
+    updatePaper(
+      {
+        ...paper,
+        sections: nextSections,
+        updatedAt: new Date().toISOString(),
+      },
+      { forceSnapshot: true }
+    );
+  };
+
+  // Clear all questions inside a section without deleting the section shell
+  const handleClearSectionQuestions = (sectionId: string) => {
+    const target = paper.sections.find((s) => s.id === sectionId);
+    if (!target) return;
+    const nextSections = paper.sections.map((sec) =>
+      sec.id === sectionId
+        ? refreshSectionMarksBadge({ ...sec, questions: [] })
+        : sec
+    );
+    updatePaper(
+      {
+        ...paper,
+        sections: nextSections,
+        updatedAt: new Date().toISOString(),
+      },
+      { forceSnapshot: true }
+    );
+    showNotification(`Cleared all questions in ${target.name} (Ctrl+Z to undo).`);
+  };
+
+  // Delete an entire sub-section container (e.g. Prose / Poem / Grammar) and its questions
+  const handleDeleteSubsectionWithQuestions = (sectionId: string, subsection: string) => {
+    const cleanSub = subsection.trim();
+    const nextSections = paper.sections.map((sec) => {
+      if (sec.id !== sectionId) return sec;
+      const nextSubsections = (sec.subsections || []).filter(
+        (s) => s.trim() !== cleanSub
+      );
+      const remainingQuestions = sec.questions.filter(
+        (q) => (q.subsection || '').trim() !== cleanSub
+      );
+      return refreshSectionMarksBadge({
+        ...sec,
+        subsections: nextSubsections.length > 0 ? nextSubsections : undefined,
+        questions: remainingQuestions,
+      });
+    });
+    updatePaper(
+      {
+        ...paper,
+        sections: nextSections,
+        updatedAt: new Date().toISOString(),
+      },
+      { forceSnapshot: true }
+    );
+    showNotification(`Removed ${subsection} (Ctrl+Z to undo).`);
+  };
+
+  // Copy or move a single question from one section to another
+  const handleCopyOrMoveQuestionToSection = (
+    fromSectionId: string,
+    questionId: string,
+    toSectionId: string,
+    mode: 'copy' | 'move'
+  ) => {
+    if (!toSectionId || fromSectionId === toSectionId) return;
+    const fromSec = paper.sections.find((s) => s.id === fromSectionId);
+    const toSec = paper.sections.find((s) => s.id === toSectionId);
+    const sourceQ = fromSec?.questions.find((q) => q.id === questionId);
+    if (!fromSec || !toSec || !sourceQ) return;
+
+    const [clonedQ] = cloneQuestionsFresh([sourceQ]);
+    clonedQ.number = nextQuestionNumber(toSec.questions);
+
+    const nextSections = paper.sections.map((sec) => {
+      if (sec.id === toSectionId) {
+        const sub = (clonedQ.subsection || '').trim();
+        const nextSubs =
+          sub && sec.subsections && !sec.subsections.includes(sub)
+            ? [...sec.subsections, sub]
+            : sec.subsections;
+        return refreshSectionMarksBadge({
+          ...sec,
+          ...(nextSubs ? { subsections: nextSubs } : {}),
+          questions: [...sec.questions, clonedQ],
+        });
+      }
+      if (mode === 'move' && sec.id === fromSectionId) {
+        return refreshSectionMarksBadge({
+          ...sec,
+          questions: sec.questions.filter((q) => q.id !== questionId),
+        });
+      }
+      return sec;
+    });
+
+    updatePaper(
+      {
+        ...paper,
+        sections: nextSections,
+        updatedAt: new Date().toISOString(),
+      },
+      { forceSnapshot: true }
+    );
+    showNotification(
+      `${mode === 'move' ? 'Moved' : 'Copied'} question to ${toSec.name}.`
+    );
+  };
+
+  const handleOpenCopySectionModal = (options?: {
+    targetSectionId?: string;
+    sourceSectionId?: string;
+    sourceSubsection?: string;
+  }) => {
+    setCopySectionModalConfig({
+      isOpen: true,
+      targetSectionId: options?.targetSectionId,
+      sourceSectionId: options?.sourceSectionId,
+      sourceSubsection: options?.sourceSubsection,
+    });
+  };
+
+  const handleApplyCopySectionContent = (payload: CopySectionApplyPayload) => {
+    const clonedQuestions: Question[] = cloneQuestionsFresh(payload.selectedQuestions).map(
+      (q): Question => {
+        if (payload.keepOriginalSubsections) return q;
+        if (payload.targetSubsection) {
+          return { ...q, subsection: payload.targetSubsection };
+        }
+        const { subsection: _dropped, ...rest } = q;
+        return rest;
+      }
+    );
+
+    if (payload.destination === 'new-section') {
+      const derivedSubsections = Array.from(
+        new Set(clonedQuestions.map((q) => (q.subsection || '').trim()).filter(Boolean))
+      );
+      const newSec = refreshSectionMarksBadge({
+        ...(JSON.parse(JSON.stringify(payload.sourceSection)) as ExamSection),
+        id: createLocalId('section'),
+        name: payload.newSectionName || `SECTION "${getNextUnusedSectionLetter()}"`,
+        ...(derivedSubsections.length > 0 ? { subsections: derivedSubsections } : {}),
+        questions: clonedQuestions,
+      });
+      updatePaper(
+        {
+          ...paper,
+          sections: [...paper.sections, newSec],
+          updatedAt: new Date().toISOString(),
+        },
+        { forceSnapshot: true }
+      );
+      setActiveSectionId(newSec.id);
+      showNotification(`Created ${newSec.name} with ${clonedQuestions.length} copied question(s).`);
+      return;
+    }
+
+    const targetId = payload.targetSectionId || paper.sections[0]?.id;
+    if (!targetId) return;
+
+    const nextSections = paper.sections.map((sec) => {
+      if (sec.id !== targetId) return sec;
+      const baseList = payload.mode === 'replace' ? [] : [...sec.questions];
+      const renumberedIncoming = clonedQuestions.map((q, idx) => ({
+        ...q,
+        number:
+          payload.mode === 'append'
+            ? nextQuestionNumber(baseList, idx)
+            : q.number || nextQuestionNumber([], idx),
+      }));
+      const combined = [...baseList, ...renumberedIncoming];
+      const collectedSubs = Array.from(
+        new Set([
+          ...(payload.mode === 'replace' ? [] : sec.subsections || []),
+          ...combined.map((q) => (q.subsection || '').trim()).filter(Boolean),
+        ])
+      );
+      return refreshSectionMarksBadge({
+        ...sec,
+        ...(payload.copySectionMetadata
+          ? {
+              subtitle: payload.sourceSection.subtitle,
+              instruction: payload.sourceSection.instruction,
+            }
+          : {}),
+        subsections: collectedSubs.length > 0 ? collectedSubs : undefined,
+        questions: combined,
+      });
+    });
+
+    updatePaper(
+      {
+        ...paper,
+        sections: nextSections,
+        updatedAt: new Date().toISOString(),
+      },
+      { forceSnapshot: true }
+    );
+    setActiveSectionId(targetId);
+    const targetName = paper.sections.find((s) => s.id === targetId)?.name || 'section';
+    showNotification(
+      `${payload.mode === 'replace' ? 'Replaced' : 'Copied'} ${clonedQuestions.length} question(s) into ${targetName}.`
+    );
   };
 
   const getNextUnusedSectionLetter = useCallback(() => {
@@ -555,11 +985,14 @@ export default function App() {
       return { ...sec, questions };
     });
 
-    updatePaper({
-      ...paper,
-      sections: updatedSections,
-      updatedAt: new Date().toISOString(),
-    });
+    updatePaper(
+      {
+        ...paper,
+        sections: updatedSections,
+        updatedAt: new Date().toISOString(),
+      },
+      { forceSnapshot: true }
+    );
   };
 
   // Add question (supports targeting a specific Prose / Poem / Grammar container)
@@ -694,6 +1127,21 @@ export default function App() {
     );
   };
 
+  // Universal Bulk Import All Sections & Questions
+  const handleApplyUniversalBulkPaper = (updatedPaper: ExamPaper) => {
+    updatePaper(updatedPaper);
+    if (
+      updatedPaper.sections.length > 0 &&
+      !updatedPaper.sections.some((s) => s.id === activeSectionId)
+    ) {
+      setActiveSectionId(updatedPaper.sections[0].id);
+    }
+    const totalQ = updatedPaper.sections.reduce((acc, s) => acc + s.questions.length, 0);
+    showNotification(
+      `Successfully imported ${updatedPaper.sections.length} sections (${totalQ} questions) into active paper!`
+    );
+  };
+
   // Update question
   const handleUpdateQuestion = (
     sectionId: string,
@@ -817,11 +1265,14 @@ export default function App() {
       return { ...sec, questions };
     });
 
-    updatePaper({
-      ...paper,
-      sections: updatedSections,
-      updatedAt: new Date().toISOString(),
-    });
+    updatePaper(
+      {
+        ...paper,
+        sections: updatedSections,
+        updatedAt: new Date().toISOString(),
+      },
+      { forceSnapshot: true }
+    );
   };
 
   // Reset to default
@@ -829,7 +1280,7 @@ export default function App() {
     if (window.confirm('Reset exam paper to the default intermediate template?')) {
       const freshDefault = clonePaperForEditing(DEFAULT_EXAM_PAPER);
       freshDefault.id = DEFAULT_EXAM_PAPER.id;
-      updatePaper(freshDefault);
+      updatePaper(freshDefault, { forceSnapshot: true });
       setActiveSectionId(freshDefault.sections[0]?.id || 'header');
       showNotification('Reset to original default template!');
     }
@@ -839,7 +1290,7 @@ export default function App() {
   const handleSelectTemplate = (templatePaper: ExamPaper) => {
     const cloned = clonePaperForEditing(templatePaper);
     setActivePatternSeed(null);
-    updatePaper(cloned);
+    updatePaper(cloned, { forceSnapshot: true });
     setActiveSectionId(cloned.sections[0]?.id || 'header');
     setViewMode('workspace');
     showNotification(
@@ -911,7 +1362,7 @@ export default function App() {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-    updatePaper(newPaper);
+    resetDocument(newPaper);
     setActiveSectionId(newPaper.sections[0].id);
     setViewMode('workspace');
     showNotification('Created new exam paper!', 'success', 4500, {
@@ -955,17 +1406,8 @@ export default function App() {
   const handleAddQuestionsFromBank = (questions: Question[], label: string) => {
     if (questions.length === 0) return;
 
-    let updatedPaperSnapshot: ExamPaper | null = null;
-    setPaper((prev) => {
-      const merged = mergeQuestionsIntoPaper(prev, questions);
-      updatedPaperSnapshot = merged;
-      try {
-        localStorage.setItem('exam_paper_active_draft', JSON.stringify(merged));
-      } catch (e) {
-        // ignore
-      }
-      return merged;
-    });
+    const merged = mergeQuestionsIntoPaper(paper, questions);
+    updatePaper(merged, { forceSnapshot: true });
 
     showNotification(
       `Added ${questions.length} question${questions.length === 1 ? '' : 's'} from ${label} to the paper.`,
@@ -973,7 +1415,7 @@ export default function App() {
       5000,
       {
         label: 'Deliver / Share',
-        onClick: () => openShareHub(updatedPaperSnapshot || paper),
+        onClick: () => openShareHub(merged),
       }
     );
   };
@@ -983,7 +1425,7 @@ export default function App() {
     if (questions.length === 0) return;
 
     const updated = replaceQuestionsInPaper(paper, questions, activePatternSeed);
-    updatePaper(updated);
+    updatePaper(updated, { forceSnapshot: true });
     setActiveSectionId(updated.sections[0]?.id || 'header');
     setBuilderCameFromPreview(false);
     setViewMode('workspace');
@@ -1047,7 +1489,7 @@ export default function App() {
   const handleOpenExactPastPaper = (pastPaper: PastPaperRecord) => {
     const cloned = clonePaperForEditing(pastPaper.paper);
     setActivePatternSeed(null);
-    updatePaper(cloned);
+    resetDocument(cloned);
     setActiveSectionId(cloned.sections[0]?.id || 'header');
     setViewMode('workspace');
     showNotification(`Opened ${pastPaper.title} in the Editor.`);
@@ -1102,7 +1544,7 @@ export default function App() {
             theme={theme}
             onToggleTheme={toggleTheme}
             onOpenPaper={(selected) => {
-              updatePaper(selected);
+              resetDocument(selected);
               setActiveSectionId(selected.sections[0]?.id || 'header');
               setViewMode('workspace');
             }}
@@ -1164,7 +1606,7 @@ export default function App() {
           onSwitchMode={handleSwitchMode}
           onOpenDashboard={() => setViewMode('dashboard')}
           onApplyPaperToEditor={(updatedPaper, meta) => {
-            updatePaper(updatedPaper);
+            updatePaper(updatedPaper, { forceSnapshot: true });
             setActiveSectionId(updatedPaper.sections[0]?.id || 'header');
             setBuilderCameFromPreview(false);
             setViewMode('workspace');
@@ -1187,7 +1629,9 @@ export default function App() {
           theme={theme}
           onToggleTheme={toggleTheme}
           patternSeed={activePatternSeed}
+          onApplyPatternSeed={(seed) => setActivePatternSeed(seed)}
           onClearPatternSeed={() => setActivePatternSeed(null)}
+          onOpenPastPaperWizard={(pp) => setPatternModalPastPaper(pp)}
           preferSyncFromPaper={builderCameFromPreview}
           onAddQuestionsToPaper={handleAddQuestionsFromBank}
           onReplacePaperWithQuestions={handleReplaceQuestionsInPaper}
@@ -1212,9 +1656,16 @@ export default function App() {
             activeSectionId={activeSectionId}
             onSelectSection={setActiveSectionId}
             onAddSection={handleAddSection}
+            onDeleteSection={handleDeleteSection}
             onOpenAddSectionModal={handleOpenAddSectionModal}
+            onOpenCopySectionModal={() =>
+              handleOpenCopySectionModal({
+                targetSectionId: activeSectionObj?.id,
+              })
+            }
             onOpenDashboard={() => setViewMode('dashboard')}
             onOpenTemplates={() => setIsTemplateModalOpen(true)}
+            onOpenPastPapers={() => setViewMode('past-papers')}
             onOpenSettings={() => setIsSettingsModalOpen(true)}
             onOpenExportModal={() => setIsExportModalOpen(true)}
             onOpenGoogleDocs={() => setIsGoogleDocsModalOpen(true)}
@@ -1228,6 +1679,11 @@ export default function App() {
             isSavingDatabase={isSavingDb}
             pendingScheduledCount={pendingScheduledCount}
             onOpenShareModal={() => openShareHub(paper)}
+            canUndo={canUndo}
+            canRedo={canRedo}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+            onOpenUniversalBulkJson={() => setIsUniversalBulkJsonOpen(true)}
           />
 
           {/* Mobile Switcher */}
@@ -1271,6 +1727,13 @@ export default function App() {
                 onUpdateHeader={handleUpdateHeader}
                 onUpdateSection={handleUpdateSection}
                 onDeleteSection={handleDeleteSection}
+                onDuplicateSection={handleDuplicateSection}
+                onMoveSection={handleMoveSection}
+                onClearSectionQuestions={handleClearSectionQuestions}
+                onDeleteSubsectionWithQuestions={handleDeleteSubsectionWithQuestions}
+                onCopyOrMoveQuestionToSection={handleCopyOrMoveQuestionToSection}
+                onOpenAddSectionModal={handleOpenAddSectionModal}
+                onOpenCopySectionModal={handleOpenCopySectionModal}
                 onReorderQuestions={handleReorderQuestions}
                 onAddQuestion={handleAddQuestion}
                 onUpdateQuestion={handleUpdateQuestion}
@@ -1279,6 +1742,7 @@ export default function App() {
                 onRenumberQuestions={handleRenumberQuestions}
                 excludedQuestionTexts={activePatternSeed?.excludedQuestionTexts || []}
                 onOpenMassJson={() => setIsMassJsonModalOpen(true)}
+                onOpenUniversalBulkJson={() => setIsUniversalBulkJsonOpen(true)}
               />
             </div>
 
@@ -1330,6 +1794,24 @@ export default function App() {
             section={activeSectionObj}
             onImportQuestions={handleImportMassQuestions}
           />
+
+          <UniversalBulkJsonModal
+            isOpen={isUniversalBulkJsonOpen}
+            onClose={() => setIsUniversalBulkJsonOpen(false)}
+            currentPaper={paper}
+            activeSectionId={activeSectionId}
+            onApplyFullPaper={handleApplyUniversalBulkPaper}
+          />
+
+          <CopySectionContentModal
+            isOpen={copySectionModalConfig.isOpen}
+            onClose={() => setCopySectionModalConfig({ isOpen: false })}
+            currentPaper={paper}
+            initialTargetSectionId={copySectionModalConfig.targetSectionId}
+            initialSourceSectionId={copySectionModalConfig.sourceSectionId}
+            initialSourceSubsection={copySectionModalConfig.sourceSubsection}
+            onApply={handleApplyCopySectionContent}
+          />
         </div>
       )}
 
@@ -1349,7 +1831,7 @@ export default function App() {
         initialFormat={driveModalConfig.initialFormat}
         autoOpenShareAfterSave={driveModalConfig.autoOpenShareAfterSave}
         onLoadPaperFromDrive={(loadedPaper, filename) => {
-          updatePaper(loadedPaper);
+          resetDocument(loadedPaper);
           setActiveSectionId(loadedPaper.sections[0]?.id || 'header');
           setViewMode('workspace');
           showNotification(`Opened "${filename}" from Google Drive!`);
@@ -1401,7 +1883,7 @@ export default function App() {
         onOpenInEditor={
           viewMode !== 'workspace'
             ? (target) => {
-                updatePaper(target);
+                resetDocument(target);
                 setActiveSectionId(target.sections[0]?.id || 'header');
                 setViewMode('workspace');
               }
@@ -1422,7 +1904,7 @@ export default function App() {
         onClose={() => setPatternModalPastPaper(null)}
         pastPaper={patternModalPastPaper}
         onApplyGeneratedPaper={(generatedPaper, meta) => {
-          updatePaper(generatedPaper);
+          updatePaper(generatedPaper, { forceSnapshot: true });
           setActivePatternSeed(meta.seed);
           setActiveSectionId(generatedPaper.sections[0]?.id || 'header');
           setBuilderCameFromPreview(false);
@@ -1462,7 +1944,7 @@ export default function App() {
         paper={paper}
         patternSeed={activePatternSeed}
         onApplyRefinedPaper={(updatedPaper, summary) => {
-          updatePaper(updatedPaper);
+          updatePaper(updatedPaper, { forceSnapshot: true });
           setActiveSectionId(updatedPaper.sections[0]?.id || 'header');
           showNotification(summary, 'success', 5500, {
             label: 'Deliver / Share',

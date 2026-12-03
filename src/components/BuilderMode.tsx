@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ExamPaper, PastPaperPatternSeed, Question } from '../types/exam';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ExamPaper, PastPaperPatternSeed, PastPaperRecord, Question } from '../types/exam';
 import {
   QuestionBank,
   loadQuestionBanks,
@@ -7,17 +7,25 @@ import {
   syncBundledQuestionBanks,
 } from '../services/questionBank';
 import { BankQuestion, QuestionKind, buildBankQuestions } from '../services/paperComposer';
-import { isSimilarToPastQuestion, matchesSubsectionPattern } from '../services/pastPaperPattern';
+import {
+  buildPatternSeedFromPastPaper,
+  generatePaperFromPastPatternWeighted,
+  isSimilarToPastQuestion,
+  matchesSubsectionPattern,
+} from '../services/pastPaperPattern';
+import { getAllPastPapers } from '../data/pastPapers';
 import { AppMode, ModeSwitcher } from './ModeSwitcher';
 import { AppTheme, ThemeToggleButton } from './ThemeToggleButton';
 import {
   AlertCircle,
   BookOpen,
   Check,
+  ChevronDown,
   ChevronRight,
   Database,
   Eye,
   EyeOff,
+  FileStack,
   Home,
   Layers,
   Loader2,
@@ -37,7 +45,9 @@ interface BuilderModeProps {
   theme: AppTheme;
   onToggleTheme: () => void;
   patternSeed?: PastPaperPatternSeed | null;
+  onApplyPatternSeed?: (seed: PastPaperPatternSeed, pastPaper: PastPaperRecord) => void;
   onClearPatternSeed?: () => void;
+  onOpenPastPaperWizard?: (pastPaper: PastPaperRecord) => void;
   preferSyncFromPaper?: boolean;
   onAddQuestionsToPaper: (questions: Question[], label: string) => void;
   onReplacePaperWithQuestions?: (questions: Question[], label: string) => void;
@@ -67,7 +77,9 @@ export const BuilderMode: React.FC<BuilderModeProps> = ({
   theme,
   onToggleTheme,
   patternSeed = null,
+  onApplyPatternSeed,
   onClearPatternSeed,
+  onOpenPastPaperWizard,
   preferSyncFromPaper = false,
   onAddQuestionsToPaper,
   onReplacePaperWithQuestions,
@@ -87,10 +99,24 @@ export const BuilderMode: React.FC<BuilderModeProps> = ({
   const [kindFilter, setKindFilter] = useState<'all' | QuestionKind>('all');
   const [subsectionFilter, setSubsectionFilter] = useState<string>('all');
   const [showAnswers, setShowAnswers] = useState(true);
-  const [excludeSeedPastQs, setExcludeSeedPastQs] = useState(true);
+  const [excludeSeedPastQs, setExcludeSeedPastQs] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [confirmOverwriteDb, setConfirmOverwriteDb] = useState(false);
+  const [isPastFormatMenuOpen, setIsPastFormatMenuOpen] = useState(false);
+  const pastFormatMenuRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
+
+  const pastPapers = useMemo(() => getAllPastPapers(), []);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (pastFormatMenuRef.current && !pastFormatMenuRef.current.contains(e.target as Node)) {
+        setIsPastFormatMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
 
   // Load the bank: Firestore first, bundled copy as the guaranteed fallback.
   useEffect(() => {
@@ -128,6 +154,23 @@ export const BuilderMode: React.FC<BuilderModeProps> = ({
     () => banks.find((b) => b.id === activeBankId) || null,
     [banks, activeBankId]
   );
+
+  const sortedPastPapers = useMemo(() => {
+    if (!activeBank) return pastPapers;
+    const bankSub = activeBank.subjectName.toLowerCase();
+    return [...pastPapers].sort((a, b) => {
+      const aMatch =
+        a.questionBankId === activeBank.id ||
+        bankSub.includes(a.subject.toLowerCase()) ||
+        a.subject.toLowerCase().includes(bankSub);
+      const bMatch =
+        b.questionBankId === activeBank.id ||
+        bankSub.includes(b.subject.toLowerCase()) ||
+        b.subject.toLowerCase().includes(bankSub);
+      if (aMatch !== bMatch) return aMatch ? -1 : 1;
+      return 0;
+    });
+  }, [pastPapers, activeBank]);
 
   const allQuestions = useMemo(
     () => (activeBank ? buildBankQuestions(activeBank.units) : []),
@@ -361,6 +404,112 @@ export const BuilderMode: React.FC<BuilderModeProps> = ({
     }
   };
 
+  const handleTakePastPaperFormat = (pp: PastPaperRecord) => {
+    const seed = buildPatternSeedFromPastPaper(pp);
+    setIsPastFormatMenuOpen(false);
+    if (pp.questionBankId && banks.some((b) => b.id === pp.questionBankId)) {
+      setActiveBankId(pp.questionBankId);
+    }
+    setActiveChapter(ALL_CHAPTERS);
+    setKindFilter('all');
+    setSubsectionFilter('all');
+    setSelectedKeys(new Set());
+    setExcludeSeedPastQs(false);
+    onApplyPatternSeed?.(seed, pp);
+    setStatus({
+      text: `Format active: ${pp.title}. Select your questions below (or click Auto-Fill Empty Slots), then click "Ready Paper & Preview".`,
+      tone: 'ok',
+    });
+  };
+
+  const handleAutoFillPatternSlots = () => {
+    if (!patternSeed || !activeBank) return;
+    const matchedRecord = pastPapers.find((p) => p.id === patternSeed.pastPaperId);
+    const eligible = allQuestions.filter((bq) => {
+      if (bq.isFillInTheBlank) return false;
+      if (
+        excludeSeedPastQs &&
+        patternSeed.excludedQuestionTexts.length > 0 &&
+        isSimilarToPastQuestion(bq.question.text, patternSeed.excludedQuestionTexts)
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    const weightedTexts = new Set<string>();
+    if (matchedRecord) {
+      const weighted = generatePaperFromPastPatternWeighted({
+        pastPaper: matchedRecord,
+        bank: activeBank,
+      });
+      weighted.paper.sections.forEach((s) =>
+        s.questions.forEach((q) => weightedTexts.add(q.text.trim().toLowerCase()))
+      );
+    }
+
+    const next = new Set(selectedKeys);
+    const existingList = allQuestions.filter((bq) => next.has(bq.key));
+
+    // Fill sub-sections first (Prose, Poem, Grammar)
+    patternSeed.sectionPatterns.forEach((sp) => {
+      if (sp.subsectionPatterns && sp.subsectionPatterns.length > 0) {
+        sp.subsectionPatterns.forEach((sub) => {
+          let have = existingList.filter(
+            (bq) => next.has(bq.key) && bq.kind === sp.kind && matchesSubsectionPattern(bq, sub)
+          ).length;
+          const pool = eligible.filter(
+            (bq) => !next.has(bq.key) && bq.kind === sp.kind && matchesSubsectionPattern(bq, sub)
+          );
+          for (const bq of pool) {
+            if (have >= sub.questionCount) break;
+            if (weightedTexts.has(bq.question.text.trim().toLowerCase())) {
+              next.add(bq.key);
+              have += 1;
+            }
+          }
+          for (const bq of pool) {
+            if (have >= sub.questionCount) break;
+            if (next.has(bq.key)) continue;
+            next.add(bq.key);
+            have += 1;
+          }
+        });
+      }
+    });
+
+    const afterSubs = allQuestions.filter((bq) => next.has(bq.key));
+    const currentByKind: Record<QuestionKind, number> = { mcq: 0, short: 0, detailed: 0 };
+    afterSubs.forEach((bq) => {
+      currentByKind[bq.kind] += 1;
+    });
+    const targetByKind: Record<QuestionKind, number> = { mcq: 0, short: 0, detailed: 0 };
+    patternSeed.sectionPatterns.forEach((sp) => {
+      targetByKind[sp.kind] += sp.questionCount;
+    });
+
+    for (const bq of eligible) {
+      if (next.has(bq.key)) continue;
+      if (currentByKind[bq.kind] >= targetByKind[bq.kind]) continue;
+      if (weightedTexts.has(bq.question.text.trim().toLowerCase())) {
+        next.add(bq.key);
+        currentByKind[bq.kind] += 1;
+      }
+    }
+    for (const bq of eligible) {
+      if (next.has(bq.key)) continue;
+      if (currentByKind[bq.kind] >= targetByKind[bq.kind]) continue;
+      next.add(bq.key);
+      currentByKind[bq.kind] += 1;
+    }
+
+    setSelectedKeys(next);
+    setStatus({
+      text: `Filled empty slots matching ${patternSeed.pastPaperTitle} (${next.size} questions selected). Click "Ready Paper & Preview" when done.`,
+      tone: 'ok',
+    });
+  };
+
   const paperQuestionCount = currentPaper.sections.reduce((a, s) => a + s.questions.length, 0);
 
   return (
@@ -392,6 +541,103 @@ export const BuilderMode: React.FC<BuilderModeProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Take Format of Past Paper Picker */}
+          {onApplyPatternSeed && (
+            <div className="relative" ref={pastFormatMenuRef}>
+              <button
+                type="button"
+                onClick={() => setIsPastFormatMenuOpen((v) => !v)}
+                className={`px-2.5 py-1.5 border text-[11px] font-semibold rounded-lg transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                  patternSeed
+                    ? 'bg-neutral-900 border-neutral-900 text-white dark:bg-white dark:border-white dark:text-black'
+                    : 'bg-neutral-100 hover:bg-neutral-200 border-neutral-200 text-neutral-900 dark:bg-neutral-900 dark:hover:bg-neutral-800 dark:border-neutral-800 dark:text-white'
+                }`}
+                title="Adopt a Past Paper's exact sections, marks, and question counts, then select questions"
+              >
+                <FileStack className="w-3.5 h-3.5" />
+                <span>Take format of Past Paper</span>
+                <ChevronDown className="w-3 h-3 opacity-75" />
+              </button>
+
+              {isPastFormatMenuOpen && (
+                <div className="absolute right-0 top-full mt-1.5 w-80 sm:w-96 bg-white border border-neutral-200 dark:bg-neutral-950 dark:border-neutral-800 rounded-xl shadow-2xl py-2 z-50 text-xs max-h-[75vh] overflow-y-auto">
+                  <div className="px-3.5 pb-1.5 border-b border-neutral-200 dark:border-neutral-800">
+                    <div className="font-bold text-neutral-900 dark:text-white">
+                      Select Past Paper Format
+                    </div>
+                    <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                      Lock its sections &amp; marks, then check your questions below.
+                    </div>
+                  </div>
+                  <div className="divide-y divide-neutral-100 dark:divide-neutral-900">
+                    {sortedPastPapers.map((pp) => {
+                      const isActive = patternSeed?.pastPaperId === pp.id;
+                      const isSubjectMatch =
+                        activeBank &&
+                        (pp.questionBankId === activeBank.id ||
+                          activeBank.subjectName.toLowerCase().includes(pp.subject.toLowerCase()));
+                      return (
+                        <div
+                          key={pp.id}
+                          className={`p-3 hover:bg-neutral-50 dark:hover:bg-neutral-900/70 transition space-y-1.5 ${
+                            isActive ? 'bg-neutral-100/80 dark:bg-neutral-900' : ''
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleTakePastPaperFormat(pp)}
+                              className="text-left flex-1 min-w-0 cursor-pointer"
+                            >
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="font-bold text-neutral-900 dark:text-white">
+                                  {pp.title}
+                                </span>
+                                {isSubjectMatch && (
+                                  <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-neutral-900 text-white dark:bg-white dark:text-black">
+                                    {pp.subject}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+                                {pp.paper.header.maxMarks} Marks · {pp.paper.header.duration} ·{' '}
+                                {pp.sectionPatterns
+                                  .map((sp) => `${sp.questionCount} ${sp.kind.toUpperCase()}`)
+                                  .join(' + ')}
+                              </div>
+                            </button>
+                            <div className="flex items-center gap-1 shrink-0">
+                              {onOpenPastPaperWizard && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsPastFormatMenuOpen(false);
+                                    onOpenPastPaperWizard(pp);
+                                  }}
+                                  className="px-2 py-1 rounded-md border border-neutral-200 dark:border-neutral-700 text-[10px] font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
+                                  title="Open AI / Step-by-Step Past Paper Modal"
+                                >
+                                  AI / Wizard
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleTakePastPaperFormat(pp)}
+                                className="px-2.5 py-1 rounded-md bg-neutral-900 text-white dark:bg-white dark:text-black text-[10px] font-semibold cursor-pointer"
+                              >
+                                Use Format
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {onOpenAIRefiner && (
             <button
               type="button"
@@ -432,48 +678,85 @@ export const BuilderMode: React.FC<BuilderModeProps> = ({
 
       {patternSeed && (
         <div className="shrink-0 px-4 py-2 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-100/80 dark:bg-neutral-950 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <div className="flex flex-wrap items-center gap-3 text-neutral-700 dark:text-neutral-300">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-neutral-900 dark:text-white">
+          <div className="flex flex-wrap items-center gap-2 text-neutral-700 dark:text-neutral-300">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-neutral-900 dark:text-white mr-1">
               <Shuffle className="w-3.5 h-3.5" />
-              {patternSeed.year} Pattern Targets:
+              {patternSeed.pastPaperTitle}:
             </span>
             {patternSeed.sectionPatterns.map((sp) => {
               const selectedInSection = allQuestions.filter(
                 (q) => selectedKeys.has(q.key) && q.kind === sp.kind
               );
+              const isKindActive = kindFilter === sp.kind && subsectionFilter === 'all';
               return (
-                <span key={sp.name} className="font-mono tabular-nums inline-flex items-center gap-1.5">
-                  <span>
+                <div key={sp.name} className="inline-flex flex-wrap items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setKindFilter(isKindActive ? 'all' : sp.kind);
+                      setSubsectionFilter('all');
+                    }}
+                    className={`px-2 py-0.5 rounded font-mono tabular-nums transition cursor-pointer border ${
+                      isKindActive
+                        ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-black dark:border-white font-semibold'
+                        : 'bg-white border-neutral-200 text-neutral-800 hover:border-neutral-400 dark:bg-neutral-900 dark:border-neutral-800 dark:text-neutral-200'
+                    }`}
+                    title={`Click to filter ${sp.kind.toUpperCase()} questions for ${sp.name}`}
+                  >
                     {sp.name}: {selectedInSection.length}/{sp.questionCount}
-                  </span>
+                  </button>
                   {sp.subsectionPatterns && sp.subsectionPatterns.length > 0 && (
-                    <span className="text-[10px] opacity-80">
-                      (
-                      {sp.subsectionPatterns
-                        .map((sub) => {
-                          const shortTitle = sub.title
-                            .replace(/^Sub-Section\s+[IVX]+\s*\(/i, '')
-                            .replace(/\)$/, '');
-                          const subSel = selectedInSection.filter((q) =>
-                            matchesSubsectionPattern(q, sub)
-                          ).length;
-                          return `${shortTitle} ${subSel}/${sub.questionCount}`;
-                        })
-                        .join(' · ')}
-                      )
+                    <span className="inline-flex items-center gap-1">
+                      {sp.subsectionPatterns.map((sub) => {
+                        const shortTitle = sub.title
+                          .replace(/^Sub-Section\s+[IVX]+\s*\(/i, '')
+                          .replace(/\)$/, '');
+                        const subSel = selectedInSection.filter((q) =>
+                          matchesSubsectionPattern(q, sub)
+                        ).length;
+                        const isSubActive =
+                          kindFilter === sp.kind && subsectionFilter === sub.title;
+                        return (
+                          <button
+                            key={sub.title}
+                            type="button"
+                            onClick={() => {
+                              setKindFilter(sp.kind);
+                              setSubsectionFilter(isSubActive ? 'all' : sub.title);
+                            }}
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums cursor-pointer border transition ${
+                              isSubActive
+                                ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-black dark:border-white'
+                                : 'bg-white/80 border-neutral-200 text-neutral-600 hover:text-neutral-900 dark:bg-black dark:border-neutral-800 dark:text-neutral-400'
+                            }`}
+                            title={`Filter ${sub.title}`}
+                          >
+                            {shortTitle} {subSel}/{sub.questionCount}
+                          </button>
+                        );
+                      })}
                     </span>
                   )}
-                </span>
+                </div>
               );
             })}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleAutoFillPatternSlots}
+              className="px-2.5 py-1 rounded-md bg-white hover:bg-neutral-100 border border-neutral-300 text-neutral-900 dark:bg-neutral-900 dark:hover:bg-neutral-800 dark:border-neutral-700 dark:text-white font-semibold flex items-center gap-1 cursor-pointer"
+              title="Automatically check database questions to fill any remaining pattern slots"
+            >
+              <RefreshCw className="w-3 h-3" />
+              <span>Auto-Fill Empty Slots</span>
+            </button>
             <button
               type="button"
               onClick={() => setExcludeSeedPastQs((v) => !v)}
               className="font-medium text-neutral-700 dark:text-neutral-300 hover:underline cursor-pointer"
             >
-              {excludeSeedPastQs ? `Hiding ${patternSeed.year} Qs` : `Showing All Qs`}
+              {excludeSeedPastQs ? `Hiding ${patternSeed.year} Past Qs` : `Showing All DB Qs`}
             </button>
             {onClearPatternSeed && (
               <button
@@ -481,7 +764,7 @@ export const BuilderMode: React.FC<BuilderModeProps> = ({
                 onClick={onClearPatternSeed}
                 className="font-medium text-neutral-500 hover:text-neutral-900 dark:hover:text-white cursor-pointer"
               >
-                Clear Pattern
+                Clear Format
               </button>
             )}
           </div>
@@ -870,10 +1153,14 @@ export const BuilderMode: React.FC<BuilderModeProps> = ({
                 onClick={handleReplaceAndReturn}
                 disabled={selectedKeys.size === 0}
                 className="px-3.5 py-1.5 bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-black font-semibold text-[11px] rounded-lg dark:hover:bg-neutral-200 transition flex items-center gap-1.5 disabled:opacity-40 cursor-pointer whitespace-nowrap"
-                title="Replace the paper's questions with your checked selection and return to Paper Preview"
+                title="Build & preview the paper using your checked questions"
               >
                 <Check className="w-3.5 h-3.5" />
-                <span>Update Paper ({selectedKeys.size}) &amp; Preview</span>
+                <span>
+                  {patternSeed
+                    ? `Ready Paper (${selectedKeys.size}) & Preview`
+                    : `Update Paper (${selectedKeys.size}) & Preview`}
+                </span>
               </button>
             )}
             <button

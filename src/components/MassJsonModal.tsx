@@ -165,10 +165,24 @@ export const MassJsonModal: React.FC<MassJsonModalProps> = ({
         items = parsed;
       } else if (Array.isArray(parsed.questions)) {
         items = parsed.questions;
+      } else if (parsed && typeof parsed === 'object') {
+        // Support multi-section paper JSON like { sectionA: [...], sectionB: [...], sectionC: [...] }
+        const sectionKeys = Object.keys(parsed).filter((k) => Array.isArray(parsed[k]));
+        if (sectionKeys.length > 0) {
+          const activeLetterMatch = section.name.match(/["']([A-Z])["']|\b([A-Z])$/i);
+          const activeLetter = (activeLetterMatch?.[1] || activeLetterMatch?.[2] || '').toUpperCase();
+          const matchingKey = activeLetter
+            ? sectionKeys.find((k) => k.toLowerCase() === `section${activeLetter.toLowerCase()}`)
+            : undefined;
+          const keysToImport = matchingKey ? [matchingKey] : sectionKeys;
+          keysToImport.forEach((k) => {
+            items.push(...parsed[k]);
+          });
+        }
       }
 
       if (!items || items.length === 0) {
-        setValidationError('Input must be a JSON array of questions, e.g. [ { ... }, { ... } ] or { "curriculum_answers": [ ... ] }');
+        setValidationError('Input must be a JSON array of questions, e.g. [ { ... } ] or { "sectionA": [...], "sectionB": [...] }');
         setParsedQuestions(null);
         return;
       }
